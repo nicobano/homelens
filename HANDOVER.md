@@ -55,7 +55,7 @@ Traffic, detection and the AI explanation are simulated with sample data.
 | Pages are drawn by JavaScript; without it only a message appears | 1 | `<noscript>` message | Accepted |
 | Explanations and check questions have not been tried with users | 3 | Marked "Draft wording" in `data.js` | Now: rewrite from interviews and round-1 tests |
 | No dark mode | 1 | Browser light mode | Later (DESIGN_SPEC §2.2) |
-| Accessibility not yet checked with a real screen reader or phone (axe-core 4: 0 violations on 28 page states at five widths; Lighthouse accessibility 100 on five pages, v1.6) | Unknown | Checklist in README | Now: run before release |
+| Screen reader: the author reports that it works on an iPhone and a Mac, in Safari and Brave (27 December 2026); no step-by-step record yet. Scripts on v1.8: axe-core 4, 0 violations on 28 page states at five widths; Lighthouse accessibility 100 on six pages | Unknown | Checklist in README | Now: write down what was heard on each page |
 
 ## 6. What comes next
 
