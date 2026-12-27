@@ -123,6 +123,13 @@ function householdSummary(household, devicesState) {
   const expected = flagged.filter((d) => isExpected(d) && !allTicked(d)).length;
   return { total: household.devices.length, flagged: flagged.length, open, fixed, expected };
 }
+// The heading of the result. A finished device does not finish the home, so the heading names what is still open (v1.7)
+function resultTitle(device, record, name, openNames) {
+  const titles = APP.doneTitles;
+  if (record.outcome === "fixed" && openNames.length === 1) return fill(titles.fixedOneOpen, { name, open: openNames[0] });
+  if (record.outcome === "fixed" && openNames.length > 1) return fill(titles.fixedManyOpen, { name, n: openNames.length });
+  return fill((record.outcome === "blocked" && reasonFor(device, record).title) || titles[record.outcome], { name });
+}
 // The risk rule stated in the portfolio, so levels are not arbitrary
 function riskFromAnomalies(types) {
   const t = types || [];
@@ -1127,7 +1134,9 @@ if (page === "done") {
   else {
     const { household: h, device: d } = found;
     const name = fromUrl ? d.name : displayName(d);
-    const titleText = fill((record.outcome === "blocked" && reasonFor(d, record).title) || APP.doneTitles[record.outcome], { name });
+    const devicesState = fromUrl ? Object.assign({}, loadState().devices, { [d.id]: record }) : loadState().devices;
+    const stillOpen = sortFlagged(h.devices, devicesState).filter((x) => x.id !== d.id && isOpen(x, devicesState[x.id]));
+    const titleText = resultTitle(d, record, name, stillOpen.map(displayName));
     setTitle(titleText);
     const panel = $("#result");
     panel.className = PANELS[record.outcome] + " result";
@@ -1198,7 +1207,6 @@ if (page === "done") {
       p.hidden = false;
     }
 
-    const devicesState = fromUrl ? Object.assign({}, loadState().devices, { [d.id]: record }) : loadState().devices;
     const sum = householdSummary(h, devicesState);
     setTextSafe("#household-progress", fill(APP.householdProgress, { fixed: sum.fixed, total: sum.flagged, household: h.name }) + (sum.fixed === sum.flagged ? ". " + APP.nothingLeft : ""));
     const bar = $("#household-bar");
@@ -1238,7 +1246,6 @@ if (page === "done") {
       const change = el("a", { class: "button button-secondary", id: "change-answer", href: "fix.html?id=" + d.id + carried }, APP.changeAnswer);
       $("#back-network").after(change);
     }
-    const stillOpen = sortFlagged(h.devices, devicesState).filter((x) => x.id !== d.id && isOpen(x, devicesState[x.id]));
     const waiting = stillOpen.filter((x) => statusFromRecord(x, devicesState[x.id]) === "blocked");
     const nextDevice = stillOpen.find((x) => !waiting.includes(x));      // a device that waits for someone is not the next thing to fix
     if (waiting.length) ul.appendChild(el("li", { id: "waiting" }, icon("help"), el("span", {}, fill(APP.waitingDevice, { name: waiting.map(displayName).join(", ") }))));

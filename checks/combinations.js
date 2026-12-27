@@ -54,7 +54,7 @@ const subs = (a) => a.reduce((r, x) => r.concat(r.map((s) => [...s, x])), [[]]);
       await p.waitForURL(/done/);
     };
     const claims = (x) => ({
-      all: /every step|Steps done:|ticked every/i.test(x) && !/until every step/i.test(x),
+      all: /every step|Steps done:|\bdone\. .{1,60} still needs? attention|ticked every/i.test(x) && !/until every step/i.test(x),
       missing: /not done|Not fixed yet|steps left/i.test(x),
     });
     const check = async (kind, label, ticks) => {

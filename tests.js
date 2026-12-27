@@ -94,7 +94,7 @@ test("Act: doing the steps gives me a confirmation and a reference, and focus mo
   await app.choose("#outcome-fixed");
   await app.click("button[type=submit]");
   expect(app.page()).toBe("done.html");
-  expect(app.text("#done-title")).toBe(APP.doneTitles.fixed.replace("{name}", CAM.name));
+  expect(app.text("#done-title")).toBe(CAM.name + " done. Living room TV still needs attention.");
   expect(app.text("#reference")).toMatch(/^HL-\d{5}$/);
   expect(app.focused().id).toBe("done-title");
 });
@@ -1499,4 +1499,37 @@ test("T-149 Entry: the households with a problem say that they got the alert (I-
   await app.open("index.html");
   expect(app.text("#households").includes("Received the message")).toBe(false);
   expect(HOUSEHOLDS.every((h) => /Got this alert$/.test(h.summary) === h.devices.some((d) => d.state !== "ok"))).toBe(true);
+});
+
+// v1.7: the heading of the result names the device that is still open (I-104)
+test("T-150 Confirm: after one device, the heading and the page title name the one still open, in both orders", async (app) => {
+  await saveFix(app, CAM, "fixed");
+  expect(app.text("#done-title")).toBe("Hallway camera done. Living room TV still needs attention.");
+  expect(app.doc.title).toContain("Living room TV still needs attention");
+  app.reset();
+  await saveFix(app, TV, "fixed");
+  expect(app.text("#done-title")).toBe("Living room TV done. Hallway camera still needs attention.");
+  expect(app.doc.title).toContain("Hallway camera still needs attention");
+});
+
+test("T-151 Confirm: after the last device, the heading names no other device", async (app) => {
+  await saveFix(app, TV, "fixed");
+  await saveFix(app, CAM, "fixed");
+  expect(app.text("#done-title")).toBe("Steps done: Hallway camera");
+});
+
+test("T-152 Confirm: a device left for later is still open in the heading, and only 'fixed' gets the new heading", async (app) => {
+  await saveFix(app, TV, "later");
+  expect(app.text("#done-title")).toBe("Not fixed yet: Living room TV");
+  await saveFix(app, CAM, "fixed");
+  expect(app.text("#done-title")).toBe("Hallway camera done. Living room TV still needs attention.");
+});
+
+test("T-153 Unit: the heading uses the names given, and a number when two or more are open", async (app) => {
+  await app.open("index.html");
+  const title = (outcome, open) => W().resultTitle(CAM, { outcome }, "Front door cam", open);
+  expect(title("fixed", ["Old telly"])).toBe("Front door cam done. Old telly still needs attention.");
+  expect(title("fixed", ["A", "B"])).toBe("Front door cam done. 2 devices still need attention.");
+  expect(title("fixed", [])).toBe("Steps done: Front door cam");
+  expect(title("expected", ["Old telly"])).toBe("Front door cam marked as expected");
 });

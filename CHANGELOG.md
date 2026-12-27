@@ -2,13 +2,17 @@
 
 Format (from Week 3): **Observed → Evidence → Severity → Change → Linked to → Next test**.
 
-## v1.7 · change from usability round 1 (TODO, author)
-- **Observed:** ...
-- **Evidence:** (participants, task success, time, SEQ, teach-back)
-- **Severity:** ... (Nielsen 1 to 4), hit by ... of 5
-- **Change:** ...
-- **Linked to:** HL-0x, heuristic n
-- **Next test:** round 2, expected ...
+## v1.7 · the result names what is still open (27 Dec 2026)
+The need for this change and its effect have not been confirmed with users. Log: `docs/iteration/v1.7-check-log.md`.
+
+- **Observed in v1.6:** after the first of two devices, the heading said "Steps done: Hallway camera". The other device was named only in the text below it (I-104).
+- **Evidence:** the result page itself, and T-150, which fails on v1.6.
+- **Severity:** 2, a proposal for the author to confirm.
+- **Change:** the heading and the page title now say "Hallway camera done. Living room TV still needs attention.", and the reverse in the other order. With two or more open, they give the number. After the last device, they still say "Steps done: ...". The other three answers keep their headings. The heading of this page is smaller on a phone, because the new one is longer.
+- **Linked to:** HL-04.
+- **Also fixed:** the link to the NCSC page on smart cameras, on the camera and the speaker, led to "Page not found" (checked on 27 December). It now opens the current web page instead of the old PDF (I-105, severity 2 proposed, HL-03). No step changed.
+- **Tests:** 153 (T-150 to T-153 are new, and the test of the confirmation expects the new heading).
+- **Next test:** ask people what is left to do after the first device.
 
 ## v1.6 · cases written from the risks, before any was run (24 Dec 2026)
 **Where the evidence comes from:** ten new cases (TC-32 to TC-41) written from the stories and the threat model and saved before the first run, and a review of v1.5.

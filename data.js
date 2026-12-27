@@ -12,7 +12,7 @@ const APP = {
   serviceName: "HomeLens",
   orgName: "Brightline Broadband",   // fictional organisation
   refPrefix: "HL",
-  version: "1.6",                     // shown in the footer (F-26)
+  version: "1.7",                     // shown in the footer (F-26)
   orgByline: "by Brightline Broadband",
   sampleBadge: "Sample data",
 
@@ -264,7 +264,7 @@ const APP = {
   // Pages used for the steps. Links only: nothing is loaded from them.
   adviceSources: {
     home: { label: "NCSC: Smart devices, using them safely in your home", url: "https://www.ncsc.gov.uk/guidance/smart-devices-in-the-home" },
-    camera: { label: "NCSC: Smart security cameras, using them safely in your home (PDF)", url: "https://www.ncsc.gov.uk/pdfs/guidance/smart-security-cameras-using-them-safely-in-your-home.pdf" }
+    camera: { label: "NCSC: Smart security cameras, using them safely in your home", url: "https://www.ncsc.gov.uk/guidance/smart-security-cameras-using-them-safely-in-your-home" }
   },
   saveButton: "Save my answer",
   backButton: "Back to the device",
@@ -278,6 +278,8 @@ const APP = {
   // Confirm (done.html)
   doneTitles: {
     fixed: "Steps done: {name}",
+    fixedOneOpen: "{name} done. {open} still needs attention.",
+    fixedManyOpen: "{name} done. {n} devices still need attention.",
     expected: "{name} marked as expected",
     later: "Not fixed yet: {name}",
     blocked: "Not fixed yet: {name} needs someone's help"

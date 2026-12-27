@@ -47,7 +47,7 @@ const { B, launch, openQuestion, openFolds } = require("./lib.js");
     const m = (await text(p)).match(/(\d+) of (\d+) devices? needs? attention/);
     return m ? Number(m[1]) : 0;
   };
-  const claimsDone = (s) => /\bSteps done:|\bis safe\b|all safe|nothing left|nothing is left/i.test(s.replace(/not that the device is safe/gi, ""));
+  const claimsDone = (s) => /\bSteps done:|\bdone\. .{1,60} still needs? attention|\bis safe\b|all safe|nothing left|nothing is left/i.test(s.replace(/not that the device is safe/gi, ""));
 
   await T("NT-01", async (p) => {
     await answer(p, "cam1", ["s1", "s2"], "fixed");
@@ -57,7 +57,7 @@ const { B, launch, openQuestion, openFolds } = require("./lib.js");
     await go(p, "done.html?id=cam1");
     await p.waitForTimeout(300);
     const r = await text(p);
-    return [["list shows it open", n === 2, n + " open"], ["result does not say done", !/Steps done: /.test(r), p.url().replace(B, "") + " " + r.slice(0, 160)]];
+    return [["list shows it open", n === 2, n + " open"], ["result does not say done", !/Steps done: |camera done\. /.test(r), p.url().replace(B, "") + " " + r.slice(0, 160)]];
   });
   await T("NT-02", async (p) => {
     await answer(p, "cam1", ["s1"], "expected");
@@ -175,7 +175,7 @@ const { B, launch, openQuestion, openFolds } = require("./lib.js");
     const way = await q.$$eval("main a[href*=html], main button", (x) => x.filter((n) => n.offsetHeight).length);
     await c2.close();
     await p.reload();
-    return [["address has no name", !/Ana/.test(decodeURIComponent(url)), url], ["the other browser shows no result", !/Steps done|Ana/.test(other), other.slice(0, 160)], ["it offers a way on", way > 0], ["the first still shows it", /Ana/.test(await text(p))]];
+    return [["address has no name", !/Ana/.test(decodeURIComponent(url)), url], ["the other browser shows no result", !/Steps done|\bdone\. .{1,60} still needs? attention|Ana/.test(other), other.slice(0, 160)], ["it offers a way on", way > 0], ["the first still shows it", /Ana/.test(await text(p))]];
   });
   await T("NT-11", async (p, c) => {
     await answer(p, "cam1", ["s1", "s2"], "fixed", { name: "Zoe-Secret" });
@@ -194,7 +194,7 @@ const { B, launch, openQuestion, openFolds } = require("./lib.js");
       if (!back && !/html/.test(p.url())) break;
       seen.push(await p.evaluate(() => document.body.innerText + [...document.querySelectorAll("input")].map((x) => x.value).join(" ")).catch(() => ""));
     }
-    const left = seen.filter((s) => /Zoe-Secret|Steps done:|Could you please/.test(s)).length;
+    const left = seen.filter((s) => /Zoe-Secret|Steps done:|\bdone\. .{1,60} still needs? attention|Could you please/.test(s)).length;
     await q.bringToFront();
     const tab = await q.evaluate(() => [...document.querySelectorAll("#steps input")].length);
     if (tab) await q.click("label[for=step-s1]");

@@ -6,7 +6,7 @@ These scripts repeat the checks reported in the portfolio (section 4 and Appendi
 2. In another terminal, in `checks/`: `npm install`
 3. Run a check. Chrome must be installed. If it is not found, set `CHROME` to its path.
 
-| Command | What it does | Result on v1.6, 24 and 25 December 2026 |
+| Command | What it does | Result on v1.6, 24 and 25 December 2026 (v1.7: `docs/iteration/v1.7-check-log.md`) |
 |---|---|---|
 | `node cases.js` | Walks the scripted cases (TC) and prints what each page said. Add an address, width and height to change them | matches Table D3 at 320, 390 and 1280 px. It opens the folded question before TC-04, TC-09 and TC-29. TC-18 also covers TC-20. TC-06 is in `states.js` and TC-26 in `touch.js` |
 | `node risks.js` | Runs TC-32 to TC-41, the ten cases written from the risks | 10 of 10 pass; the older versions fail TC-33, TC-35 or TC-40 (Table D12) |

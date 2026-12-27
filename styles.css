@@ -296,7 +296,7 @@ noscript .notice { display: block; }
 
 /* Done: the signed-off record */
 .result-icon { color: var(--ok); margin-bottom: var(--space-2); }
-.result h1 { font-size: var(--fs-2xl); padding-right: var(--space-1); }
+.result h1 { font-size: var(--fs-xl); padding-right: var(--space-1); }
 .recheck { margin-bottom: var(--space-4); overflow-wrap: anywhere; }
 .recheck p { margin-bottom: var(--space-3); }
 .recheck .button { width: auto; }
@@ -438,7 +438,7 @@ label { font-weight: 500; }
   .scope-grid { grid-template-columns: repeat(3, 1fr); }
 }
 @media (min-width: 48rem) {
-  h1 { font-size: var(--fs-2xl); }
+  h1, .result h1 { font-size: var(--fs-2xl); }
   .site-header .inner { padding: 0 var(--space-6); flex-wrap: nowrap; min-height: 72px; }
   .brand { flex: 0 1 auto; }
   .brand-text { flex-direction: row; align-items: baseline; gap: var(--space-3); }
