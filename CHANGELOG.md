@@ -2,6 +2,18 @@
 
 Format (from Week 3): **Observed → Evidence → Severity → Change → Linked to → Next test**.
 
+## v1.8 · two optional steps from the NCSC pages (27 Dec 2026)
+**Where the evidence comes from:** the fix steps compared with the two NCSC pages. No participants took part. Severities are proposals for the author to confirm. Log: `docs/iteration/v1.8-check-log.md`.
+
+| Observed in v1.7 | Severity | Change in v1.8 | Linked to | Test |
+|---|---|---|---|---|
+| The NCSC says to reset a device if you think someone has taken control of it. The camera shows signs of that, and its steps did not mention a reset (I-106) | 2 | Optional step on the camera: reset it first, then do steps 1 and 2 | HL-03 | T-154, T-156 |
+| The NCSC names port forwarding together with UPnP. The speaker's steps named only UPnP (I-107) | 2 | Optional step on the speaker: turn off port forwarding unless you need it, and what may stop working | HL-03 | T-155, T-156 |
+
+- **What counts as finished did not change:** both are under "Also worth doing (optional)", without a tick box.
+- **The reset is on the camera only:** the TV, the speaker and the plug show no sign that someone controls them, so they do not mention a reset.
+- **Tests:** 156 (T-154 to T-156 are new; T-79 now looks at the required steps only, because the speaker had no optional step before).
+
 ## v1.7 · the result names what is still open (27 Dec 2026)
 The need for this change and its effect have not been confirmed with users. Log: `docs/iteration/v1.7-check-log.md`.
 

@@ -18,14 +18,14 @@ Traffic, detection and the AI explanation are simulated with sample data.
 |---|---|
 | Live site | https://nicobano.github.io/homelens/ |
 | Repository | https://github.com/nicobano/homelens |
-| Latest version | v1.7, see `CHANGELOG.md` |
+| Latest version | v1.8, see `CHANGELOG.md` |
 | Acceptance tests | `tests.html` (open from the live site or Live Preview) |
 
 ## 3. How to run, test and publish it
 
 1. Download or clone the repository.
 2. Open the folder in VS Code; start Live Preview (or double-click `index.html`).
-3. Run the tests: open `tests.html` from Live Preview and press **Run all tests**. Expected: 153 passed, 0 failed. For the longer browser checks, see `checks/README.md`.
+3. Run the tests: open `tests.html` from Live Preview and press **Run all tests**. Expected: 156 passed, 0 failed. For the longer browser checks, see `checks/README.md`.
 4. To publish a change: push or upload the changed files; GitHub Pages updates in about a minute.
 5. Before each tester: use **Reset the demo** in the footer.
 6. To change wording or sample devices: edit `data.js` only. Tests read their expected values from it.
@@ -59,10 +59,10 @@ Traffic, detection and the AI explanation are simulated with sample data.
 
 ## 6. What comes next
 
-- **v1.1 to v1.6 is the before/after pair.** Run the cases that v1.1 did not pass again on v1.6 and record both runs. v1.2 to v1.6 followed reviews and scripted checks, not user tests. v1.7 changes the heading of the result only; its effect has not been confirmed with users.
+- **v1.1 to v1.6 is the before/after pair.** Run the cases that v1.1 did not pass again on v1.6 and record both runs. v1.2 to v1.6 followed reviews and scripted checks, not user tests. v1.7 changes the heading of the result only; its effect has not been confirmed with users. v1.8 adds two optional steps from the NCSC pages.
 - The look is defined in `DESIGN.md`; `docs/specs/DESIGN_SPEC.md` is kept as the v1.0 history.
 
-**Now:** test v1.7 with people who have not seen HomeLens.
+**Now:** test v1.8 with people who have not seen HomeLens.
 **Next:** explanations in users' own words; a reminder in the user's own calendar.
 **Later:** PWA alerts; metadata-only real checks after a privacy impact assessment; dark mode; filter on the device list (F-24)
 

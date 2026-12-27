@@ -836,7 +836,7 @@ test("T-79 Honest result: a blocked step never hides the other steps that are le
   const spk = findDeviceIn("spk2");
   for (const reason of ["person", "setting"]) {
     await chooseBlocked(app, spk, reason, "s1");
-    spk.steps.filter((s) => s.id !== "s1").forEach((s) => expect(low(app.text("#recheck"))).toContain(low(s.short)));
+    spk.steps.filter((s) => s.required && s.id !== "s1").forEach((s) => expect(low(app.text("#recheck"))).toContain(low(s.short)));
   }
 });
 
@@ -1532,4 +1532,29 @@ test("T-153 Unit: the heading uses the names given, and a number when two or mor
   expect(title("fixed", ["A", "B"])).toBe("Front door cam done. 2 devices still need attention.");
   expect(title("fixed", [])).toBe("Steps done: Front door cam");
   expect(title("expected", ["Old telly"])).toBe("Front door cam marked as expected");
+});
+
+// v1.8: two pieces of NCSC advice as optional steps (I-106, I-107)
+test("T-154 Act: the camera tips say when to reset it, and to do steps 1 and 2 afterwards", async (app) => {
+  await app.open("fix.html?id=" + CAM.id);
+  const tip = app.all("#extra-steps li").map((li) => li.textContent).find((t) => t.includes("reset it first"));
+  expect(tip).toContain("If you think someone else controls the camera");
+  expect(tip).toContain("Then do steps 1 and 2");
+});
+
+test("T-155 Act: the speaker tips add port forwarding, and what may stop working", async (app) => {
+  await app.open("fix.html?id=spk2");
+  expect(app.find("#extra").hidden).toBe(false);
+  expect(app.text("#extra-steps")).toContain("Turn off port forwarding");
+  expect(app.text("#extra-steps")).toContain("may stop working");
+});
+
+test("T-156 Confirm: the new tips do not change what counts as finished", async (app) => {
+  const spk = findDeviceIn("spk2");
+  expect(CAM.steps.filter((s) => s.required).length).toBe(2);
+  expect(spk.steps.filter((s) => s.required).length).toBe(3);
+  await saveFix(app, spk, "fixed");
+  expect(app.text("#done-title")).toContain("Kitchen speaker done.");
+  await app.open("network.html?h=h2");
+  expect(app.all("#flagged .tag-attention").length).toBe(1);
 });

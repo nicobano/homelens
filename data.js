@@ -12,7 +12,7 @@ const APP = {
   serviceName: "HomeLens",
   orgName: "Brightline Broadband",   // fictional organisation
   refPrefix: "HL",
-  version: "1.7",                     // shown in the footer (F-26)
+  version: "1.8",                     // shown in the footer (F-26)
   orgByline: "by Brightline Broadband",
   sampleBadge: "Sample data",
 
@@ -396,6 +396,7 @@ const HOUSEHOLDS = [
         steps: [
           { id: "s1", how: "Open the camera's app and look for Settings, then Account, Security or Password. Use three random words that you have not used before.", text: "Change the camera's password in its app", short: "change the camera's password in its app", required: true, basis: "camera" },
           { id: "s2", how: "In the app, look for Device settings, then Software or Firmware update. Turn on automatic updates if you can. The camera may restart.", text: "Install any software update the camera app offers", short: "install the latest update in the camera app", required: true, basis: "camera" },
+          { id: "s5", text: "If you think someone else controls the camera, reset it first with the maker's instructions. Then do steps 1 and 2", required: false, basis: "home" },
           { id: "s3", text: "Turn off remote viewing if nobody uses it. This may also stop movement alerts", required: false, basis: "camera" },
           { id: "s4", text: "Turn the camera off and on again after you change its password. This clears some infections, but only a new password keeps strangers out", required: false, basis: "own" }
         ]
@@ -472,7 +473,8 @@ const HOUSEHOLDS = [
         steps: [
           { id: "s1", how: "In the speaker's app, look for Settings, then Remote access or Use away from home. Turn it off.", text: "Turn off remote access in the speaker's app", short: "turn off remote access in the speaker's app", required: true, basis: "home" },
           { id: "s2", how: "The address and the login of the router's settings are often on a sticker on the router. Look for Advanced, then UPnP. Not sure? Ask the person who looks after the router, or your provider. If an online game stops working, UPnP may be the reason.", text: "Turn off UPnP in your router's settings. UPnP lets devices open your network to the internet", short: "turn off UPnP in the router's settings", ask: "turn off UPnP in the router's settings (it lets devices open the network to the internet)", router: true, required: true, basis: "camera" },
-          { id: "s3", how: "In the speaker's app, look for Account, then Security. 2-step verification sends a code to your phone when you log in.", text: "Change the speaker account password. Turn on 2-step verification if it is offered", short: "change the speaker account password, with 2-step verification if it is offered", required: true, basis: "home" }
+          { id: "s3", how: "In the speaker's app, look for Account, then Security. 2-step verification sends a code to your phone when you log in.", text: "Change the speaker account password. Turn on 2-step verification if it is offered", short: "change the speaker account password, with 2-step verification if it is offered", required: true, basis: "home" },
+          { id: "s4", text: "Turn off port forwarding in your router's settings too, unless you need it. Some games, media servers and other devices may stop working", required: false, basis: "camera" }
         ]
       },
       {
