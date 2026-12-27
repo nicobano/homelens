@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <title>HomeLens</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="start">
+  <a class="skip" href="#content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="inner">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"><svg viewBox="0 0 36 36" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M4 17L18 5l14 12"/><path d="M8 14v17h11"/><circle cx="25" cy="24" r="5"/><path d="M28.6 27.6L32 31"/></svg></span>
+        <span class="brand-text">
+          <a class="site-name" href="index.html" data-service>HomeLens</a>
+          <span class="org" data-text="orgByline">by Brightline Broadband</span>
+        </span>
+        <span class="pill-sample" data-text="sampleBadge">Sample data</span>
+      </div>
+      <nav class="site-nav" aria-label="Main">
+        <a href="index.html" aria-current="page">New check</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="#help">Help</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="page">
+    <main class="main" id="content" tabindex="-1">
+      <noscript><div class="notice notice-warn notice-warning">HomeLens needs JavaScript to run the sample check. Turn on JavaScript, or open it in another browser. Nothing on your network is affected.</div></noscript>
+      <!-- ENTRY: say what this is, what is simulated, then one question -->
+      <h1 id="page-title" tabindex="-1" data-text="startTitle">Find and fix an unsafe device on your Wi-Fi</h1>
+      <!-- The journey starts where the problem starts: a provider's message that does not name the device -->
+      <figure class="message" id="alert">
+        <figcaption><strong data-text="alertFrom">From Brightline Broadband</strong> <span class="tag tag-sim" data-text="alertLabel">Sample</span></figcaption>
+        <blockquote data-text="alertText"></blockquote>
+        <details class="details-plain" id="real-message" open><summary data-text="realMessageTitle">Is a message like this real?</summary><p data-text="realMessageText"></p></details>
+      </figure>
+
+      <p id="carry-on" class="carry-on" hidden></p>
+
+      <form id="start-form" novalidate>
+        <fieldset class="field" id="households-group">
+          <legend tabindex="-1" data-text="householdQuestion">Which sample household do you want to check?</legend>
+          <div class="choices choices-2" id="households" aria-busy="true"><div class="skeleton" aria-hidden="true"><span></span><span></span><span class="short"></span></div></div>
+          <p class="hint" id="demo-note"><span data-text="startIntro"></span> <span data-text="sampleNotice"></span> <a href="privacy.html" data-text="sampleNoticeLink">How HomeLens uses data</a></p>
+        </fieldset>
+        <div class="actions action-bar">
+          <button class="button button-primary" type="submit" data-text="startButton">Check this network</button>
+        </div>
+        <details class="details-plain" id="demo-controls">
+          <summary data-text="demoControlsTitle">Demo controls</summary>
+          <div class="checkbox choice">
+            <input type="checkbox" id="simulate-error" name="simulate-error" aria-describedby="simulate-error-hint">
+            <label for="simulate-error"><span class="choice-title" data-text="simulateErrorLabel">Make the next check fail</span>
+              <span class="hint block" id="simulate-error-hint" data-text="simulateErrorHint"></span></label>
+          </div>
+        </details>
+      </form>
+
+      <details class="card details-card" id="about-demo"><summary>About this demo: what is real and what is simulated</summary></details>
+      <section class="card scan-panel" id="scan" hidden aria-labelledby="scan-title">
+        <div class="scan-head">
+          <h2 id="scan-title" tabindex="-1">Checking</h2>
+          <span class="tag tag-sim" data-text="scanBadge">Simulated check</span>
+        </div>
+        <progress id="scan-progress" max="4" value="0" aria-labelledby="scan-title"></progress>
+        <p id="scan-status"></p>
+        <div class="actions">
+          <button class="button button-secondary" type="button" id="scan-cancel" data-text="scanCancel">Cancel check</button>
+        </div>
+      </section>
+
+      <section class="error-summary scan-error" id="scan-error" role="alert" tabindex="-1" hidden aria-labelledby="scan-error-title">
+        <h2 id="scan-error-title" data-text="scanErrorTitle">The check could not finish</h2>
+        <p data-text="scanErrorText"></p>
+        <div class="actions">
+          <button class="button button-primary" type="button" id="scan-retry" data-text="scanRetry">Try again</button>
+          <button class="button button-secondary" type="button" id="scan-choose-other" data-text="scanChooseOther">Choose another household</button>
+        </div>
+      </section>
+    </main>
+
+    <aside class="aside" aria-labelledby="help-title">
+      <div class="card" id="how-it-works"></div>
+      <div class="card help-card" id="help">
+        <h2 id="help-title"><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span data-text="helpTitle">Need help?</span></h2>
+        <p data-text="helpText">Brightline Broadband is fictional, so there is no real support line.</p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <p class="footer-notice"><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span><strong>Simulated demo.</strong> Nothing on your network is scanned, no real traffic is read and the &ldquo;AI&rdquo; explanations are written in advance.</span></p>
+    <p>Brightline Broadband is a fictional company &middot; Student MVP for M40707 &middot; <span data-version>v1.6</span> &middot; Sample data only: nothing is scanned.</p>
+    <p class="footer-links"><a href="privacy.html">Privacy</a> <a href="privacy.html#accessibility">Accessibility</a> <button type="button" class="link-button" id="reset">Reset the demo</button></p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+# HomeLens · M40707 Assessment 1 MVP
+
+**Live site:** https://nicobano.github.io/homelens/ · **Tests:** https://nicobano.github.io/homelens/tests.html
+
+HomeLens helps a person who looks after a home Wi-Fi understand when one of their devices
+(camera, TV, speaker, smart plug) behaves unusually, and what to do about it, in plain English.
+It looks at **devices, not people**: it never shows what anyone browses.
+
+The organisation is fictional: **Brightline Broadband**, a UK broadband provider that would offer HomeLens to its customers.
+
+**Everything is sample data.** Nothing is scanned, no real traffic is read, and the "AI" explanation
+is written in advance to simulate one (see `docs/adr/ADR-002`).
+
+## The primary journey (Find → Check → Act → Confirm)
+
+| Step | Page | The user… |
+|---|---|---|
+| Entry | `index.html` | chooses a sample household (error if none is chosen) and watches a simulated check (can be cancelled, or made to fail from *Demo controls*) |
+| Find | `network.html` | sees every device, the ones that need attention first, highest risk at the top |
+| Check | `device.html` | reads what was seen, a labelled simulated AI explanation, and answers one check question (teach-back) |
+| Act | `fix.html` | follows the steps, says what they did, can name the device (validated); ticks are kept if they come back later; "I can't do one of the steps" gives a message to pass on |
+| Confirm | `done.html` | gets a status, a record of the home to copy, a reference for their own notes (HL-12345), a simulated re-check and what happens next |
+
+## Simulated, operational, out of scope
+
+| Simulated | Operational | Out of scope |
+|---|---|---|
+| Sample households and devices, the check and its progress, traffic log and anomaly detection, the AI explanation, the risk level (fixed rule), the re-check, the failed check | Household choice, validation and error messages, scan cancel/retry, device list, teach-back question, fix checklist, saving in this browser (with a fallback when storage is blocked), reference, reset, privacy page, tests | Real traffic capture, router integration, real AI, accounts, notifications, automatic blocking, showing what people browse |
+
+The same table is shown in the app (*About this demo* on the start page). Everything simulated is labelled where it appears.
+
+### Demo URLs (for markers and testers)
+
+| URL | Shows |
+|---|---|
+| `index.html?simulate=error` | the check fails at step 3 (error state, *Try again*) |
+| `index.html?fast=1` | the check runs instantly |
+| `index.html?h=h1&autostart=1` | starts the check for one household (*Check again*) |
+| `network.html?h=h3` | the all-clear household |
+| `device.html?id=lap1` | a device that looks normal |
+| `done.html?id=cam1&simulate=error` | the re-check fails (after saving a fix for cam1) |
+
+## Run it
+
+1. Open the folder in VS Code and start **Live Preview** (or double-click `index.html`).
+2. Tests: open `tests.html` from Live Preview or the live site and press **Run all tests**. Expected: 146 passed, 0 failed
+   (13 acceptance tests from v0.1, T-14 to T-29 acceptance tests and T-30 to T-39 unit tests from v1.0,
+   T-40 to T-51 regression tests for v1.2 fixes; the other fixes were checked by script or by reading, see `docs/iteration/v1.2-check-log.md`;
+   T-52 to T-60 cover v1.3, see `docs/iteration/v1.3-check-log.md`; T-61 to T-86 cover v1.4, see `docs/iteration/v1.4-check-log.md`; T-87 to T-100 cover v1.5, see `docs/iteration/v1.5-check-log.md`; T-101 to T-146 cover v1.6 (T-112 to T-125 were written for rules that planted faults showed to be untested), see `docs/iteration/v1.6-check-log.md`).
+   Tests cannot run from a double-clicked file; the app itself works from `file://`.
+3. Publish: push to GitHub, then *Settings → Pages → Deploy from a branch → main / (root)*.
+
+## Course accessibility check (tick with evidence before each release)
+
+Not ticked yet: the author ticks these by hand. Script results are in `docs/iteration/v1.6-check-log.md`.
+
+- [ ] Keyboard only: whole journey with Tab, Enter, Space; focus always visible
+- [ ] Zoom 200% and 320 px wide: nothing cut off, no sideways scroll (below 40rem the evidence table stacks into one card per row)
+- [ ] Contrast ≥ 4.5:1 for every text colour (token pairs verified in DESIGN.md)
+- [ ] Forced colours (Windows High Contrast) and reduced motion: tags, cards and progress still readable
+- [ ] Targets: buttons, choices and navigation ≥ 44 px, everything else ≥ 24 px
+- [ ] Every field has a visible label; "Optional" is written
+- [ ] Result announced: focus moves to the result heading; errors focus the error summary
+
+## Where things are
+
+| File | What it holds |
+|---|---|
+| `data.js` | every piece of wording and all sample data (households, devices, evidence, explanations, teach-back, steps) |
+| `app.js` | behaviour only: pure functions (unit-tested) first, then one block per page |
+| `styles.css` | design tokens and components (see `DESIGN.md`; v1.0 history in `docs/specs/DESIGN_SPEC.md`) |
+| `tests.js` / `runner.js` / `tests.html` | in-browser acceptance and unit tests |
+| `checks/` | scripts that repeat the browser checks: cases, 288 combinations, touch, states and contrast. See `checks/README.md` |
+| `docs/specs/` | design and functional specifications (v1.0 target), with implementation notes at the end |
+| `docs/adr/` | architecture decisions ADR-001 to ADR-004 |
+
+## Security and privacy choices
+
+- Sample data only; no personal data is asked for.
+- The only free-text field (device name) is allow-list validated and always written with `textContent`.
+- A Content Security Policy blocks inline and third-party scripts. No analytics, no external fonts.
+- State is kept in `localStorage` on this device only (sample results, teach-back attempts, scan/re-check times); *Reset the demo* clears it. If storage is blocked, a notice says so and the result is passed after the `#` of the link, which a browser never sends to the server (and never the device name). When storage works, a result in the link is ignored.
+- Everything read back from storage is checked first, so damaged or edited data cannot break a page.
+- URL parameters are only used to look up known ids or allow-listed values, never written to the page as given.
+- No API keys or secrets anywhere in the repository.

@@ -1,0 +1,204 @@
+# Change log
+
+Format (from Week 3): **Observed → Evidence → Severity → Change → Linked to → Next test**.
+
+## v1.7 · change from usability round 1 (TODO, author)
+- **Observed:** ...
+- **Evidence:** (participants, task success, time, SEQ, teach-back)
+- **Severity:** ... (Nielsen 1 to 4), hit by ... of 5
+- **Change:** ...
+- **Linked to:** HL-0x, heuristic n
+- **Next test:** round 2, expected ...
+
+## v1.6 · cases written from the risks, before any was run (24 Dec 2026)
+**Where the evidence comes from:** ten new cases (TC-32 to TC-41) written from the stories and the threat model and saved before the first run, and a review of v1.5.
+No participants took part. Severities are proposals for the author to confirm. Log: `docs/iteration/v1.6-check-log.md`.
+
+| Observed in v1.5 | Severity | Change in v1.6 | Linked to | Test |
+|---|---|---|---|---|
+| The steps said what to do, not where to look (I-69); the router step was long (I-56) | 2 | "How to do step 2" under every required step, outside the label of the tick box | HL-03 | T-101 |
+| An answer that was not saved was lost on leaving (I-66) | 2 | It is there on return, and the page says that it is not saved | HL-03 | T-102 |
+| An answer chosen but not checked was called "skipped" (I-63) | 2 | It counts as tried | HL-02 | T-103 |
+| A name with an invisible character was refused with an empty reason (I-67, caused by the fix for I-43) | 2 | "Device name has a hidden character" | HL-03 | TC-35, T-104 |
+| Four sentences had more than 20 words (I-68) | 1 | Shorter sentences | plain language | TC-40, T-105 |
+| The reference meant nothing to an adviser, because nothing is sent (I-71) | 2 | "If you call, say:" with the reference and the names of the steps done and not done | HL-04 | T-106 |
+| The start page offered to continue with one household only, even if two were unfinished (I-72) | 1 | One link for each | HL-01 | T-107 |
+| The first household was half hidden on a phone (I-70) | 1 | Shorter start page | HL-01 | screenshot |
+| The sentence to read out ignored the name the user gave (I-73) | 1 | It uses that name | HL-04 | T-106 |
+| Nothing said what to do with a risky device in the meantime (I-74) | 2 | "If you can do without the device, switch it off until this is done" on the fix page (own advice, not NCSC) | HL-03 | T-106 |
+| The activity record could show a later time than the check (I-75) | 1 | "Last night, 03:12" | HL-02 | screenshot |
+| On the result page, the fixed button covered what is left (I-77) and the green panel could suggest "safe" (I-78) | 2 | White panel: what is left, then the main button, then the reference; nothing fixed to the screen | HL-04 | T-82 |
+| A skipped optional question looked unfinished (I-79); a sentence said that the message has everything an adviser needs (I-80) | 1, 2 | The stage is ticked; reworded | HL-02, HL-09 | T-58, read |
+| The device list still turned green when every step was done, and no page said that nothing was left (I-81) | 2 | White panel; A sentence that nothing is left, and that this does not prove safety | HL-04 | T-108 |
+| The fix page of the camera was 3,067 px long on a phone, and the fixed button covered the steps before there was an answer to save (I-82) | 2 | 2,343 px: tips and glossary folded, shorter hints; the button stays in view only once an answer is chosen | HL-03 | T-109 |
+| "Nothing is left to do" ignored the optional tips (I-83) | 1 | "No required step is left." | HL-04 | T-108 |
+| The result covered only the last device, so nobody could read out the state of the whole home; the help message quoted a reference that an adviser cannot look up (I-85) | 2 | "Your record": every flagged device with its steps done and not done, ready to copy; the reference left the help message | HL-04, HL-09 | T-110 |
+| Messages during the check change too fast for a screen reader (I-76) | 2 | The title of the device list now says the result. Open until someone hears it | HL-05 | T-111 |
+| The device page was 2,329 px long on a phone (I-86) | 1 | 1,882 px: the optional question is folded | HL-02 | measured |
+| A finished device still had a green card on the list, like the green panel of I-78 (I-84) | 1 | White card; only the label "Steps done" is green | HL-04 | read |
+
+| On a laptop, the fix and result pages were the phone column with a help box beside it: Save ended 1,420 px down, the record 989 px down (I-87) | 2 | Two columns: steps beside answers, outcome beside record. Save ends at 997 px, the record at 614 px (camera, 1280 px wide) | HL-03, HL-04 | measured |
+| With storage blocked, the answer travelled in the page address, which the web host can log (I-88) | 2 | It stands after the `#`, which browsers do not send. `privacy.html` and ADR-004 say so | HL-06 | T-126 |
+| The start page promised "a reference to quote" that no adviser can look up; "nothing else is needed here" was too strong (I-89) | 1 | "a record you can read out"; sentence removed; the reference is a small line under the record | HL-04 | read |
+| The fixed button covered evidence on a laptop and the second household on a phone (I-90) | 1 | The button stands after the explanation and nothing is pinned on the device page; on the start page it stays in view only after a choice | HL-01, HL-02 | T-129 |
+
+- **25 December, three last fixes found in review:** the error names every missing step at once (I-91); the help message is a numbered list and keeps "if it is offered" (I-92); the result page says that anyone who uses the browser can open the record, and has "Delete all saved answers" (I-93). The advice to switch a device off now says to turn it on for the steps. A wrong answer to the optional question is no longer brought up on the result page, and each message of the check lasts a second (I-76).
+- **Later on 25 December:** fourteen cases written from the requirements only, `docs/iteration/independent-cases-plan.md`. 13 passed on the first run. NT-13 found that a finished device no longer showed its risk (I-94): the list now says "Risk at the check: Medium" (T-137). A review also found a green tag and green square on a Low risk (I-95, now black on white) and steps out of order in the help message (I-96, T-138). On a phone, "How it works" and, after "I can't", the full record are now folded.
+- **Later on 25 December:** "I can't do one of the steps" took one step only, and the result then suggested that the user could do the others (I-97). It now asks if there is another step, and writes one message for each helper. "Steps done on 0 of 2 devices" stands under the title there too.
+- **Last change on 25 December:** with a step that cannot be done, the fix page was very long on a phone and the pinned button covered its questions (I-98). The optional name and the question about a second step are now folded, and the button is pinned only when every question has an answer. "Save my answer" ends 2,251 px down instead of 2,543 (Kitchen speaker, 390 px wide). The record shows "Done" and "Not done" on their own lines.
+- **First screen of a laptop (I-99):** the households stand in one row, and the note about the simulated AI comes after the button, so "Check this network" and "See how to fix it" are in view at 1280×900.
+- **Tests:** 146 (T-101 to T-146 new; T-17, T-40, T-54, T-58, T-72, T-76, T-81, T-82 and T-89 changed with the pages). They also pass in Firefox and in WebKitGTK.
+- **Testing the tests:** `checks/mutants.js` plants one small fault at a time. The first 111 tests caught 33 of 60. After T-112 to T-124 they caught 50 of the same 60 and 29 of 40 others. T-125 covers one more. Then 128 tests caught 43 of 60 new faults (seed 7), and 135 tests 47 of 60 others (seed 11).
+- **Still open:** I-7 and I-19 (severity 3), I-6 (unknown), I-9 (deferred), I-58.
+
+## v1.5 · faults that 86 passing tests did not find (23 Dec 2026)
+**Where the evidence comes from:** ten simulated walkthroughs, with no real people: five user profiles on v1.4, and the same tasks again on v1.5.
+There were **no** participants, and nothing here is usability evidence. Severities are proposals for the author to confirm. Log: `docs/iteration/v1.5-check-log.md`.
+
+| Observed in v1.4 | Severity | Change in v1.5 | Linked to | Test |
+|---|---|---|---|---|
+| A lodger without router access was sent to the provider, not to the landlord (I-47) | 3 | "Someone else looks after the router, such as a landlord"; the provider's text says to ask the person who pays the bill first | HL-09 | TC-27, T-88 |
+| The message to a flatmate asked for one of two steps in the same app (I-48, caused by the fix for I-26) | 3 | The message holds every step left that this person can do | HL-09 | TC-28, T-87, combination rule 7 |
+| Feedback on a wrong answer was hidden behind the button bar (I-49) | 3 | It scrolls into view | HL-02 | TC-29, T-89 |
+| The next question opened below the screen (I-50) | 2 | It scrolls into view | HL-09 | TC-30, T-90 |
+| After the last tick, an old answer stayed chosen (I-51) | 2 | The last tick chooses "I've done the steps" and says so | HL-04 | T-91 |
+| The list did not show ticked steps (I-52), the fix page did not say what was wrong (I-55) | 2 | "1 of 2 steps ticked"; "HomeLens found: ..." | HL-03 | T-92, T-94 |
+| "Ask Brightline" did not say how (I-53); a device waiting for help was offered as the next one (I-54) | 2 | "Call the number on your bill"; the waiting device is named instead | HL-09 | T-88, T-93 |
+| The router step was one long sentence (I-56) | 2 | Short sentences | plain language | read |
+| Two tabs disagreed (I-57) | 2 | Pages load again when another tab saves | HL-04 | script, two tabs |
+| Hints were announced twice (I-59) | 1 | Hints are part of the label | HL-05 | T-95 |
+| Found in v1.5: a tick taken back left a step chosen that the user never chose (I-60) | 3 | The page asks again | HL-09 | TC-31, T-97 |
+| Found in v1.5: no sign of unfinished work on the start page (I-61); the answer missing on return (I-62) | 2 | "Carry on with Flat share: 1 device left"; the answer is there | HL-01, HL-03 | T-99, T-100 |
+
+- **Tests:** 100 (T-87 to T-100 new). They also pass in Firefox and in WebKitGTK.
+- **Learned:** a test can lock in a wrong rule. T-54 checked that the message held one step only, and the rule itself was wrong when one person holds two.
+- **Still open:** I-56 and I-58 in part, I-63 (an answer that is chosen but not checked), I-66 (an unsaved answer is lost on leaving), I-19, I-6, I-9.
+
+## v1.4 · faults that 60 passing tests did not find (23 Dec 2026)
+**Where the evidence comes from:** three more reviews of v1.3, which had passed all its tests. The faults found became test cases TC-22 to TC-25, which were run on v1.3 first and then on v1.4. v1.3 passed none of them.
+No participants took part, so this is **not** usability evidence. Severities are proposals for the author to confirm. Log: `docs/iteration/v1.4-check-log.md`.
+
+| Observed in v1.3 | Severity | Change in v1.4 | Linked to | Test |
+|---|---|---|---|---|
+| The help message asked for steps the helper cannot do: 6 of 7 step and reason combinations were wrong, such as asking the speaker's maker about the router (I-26) | 3 | The form asks which step is blocked, offers only reasons that fit it, and the message holds that step only. It can be copied | HL-09 | TC-22, T-54, T-55, T-61, T-64, T-66 |
+| A High risk marked "expected" stayed on the list, but its own page no longer offered the steps (I-27) | 3 | The device page uses the same rule as the list; the tag says "Expected, steps left" | HL-04 | TC-23, T-62 |
+| Nothing helped the user tell a real alert from a fake one (I-28) | 3 | "Is a message like this real?" on the start page; the sample alert has no link | HL-01, threat model | TC-24, T-63 |
+| "1 of 9 devices need attention", "1 of 1 left" (I-29) | 1 | Words for one and for many | plain language | T-65 |
+| Ticks were lost if the user left the page before saving (I-30) | 2 | Each tick is saved at once. Taking a tick away reopens a device that was "done" | HL-03, HL-04 | TC-25, T-67, T-68 |
+| "See how to fix it" was 1,699 px down on a phone (I-11) | 2 | The button stays in view at the bottom of the window at every width. Keyboard focus is never hidden behind it | HL-03 | scripted check |
+| "Do the other step yourself" was shown even when that step needs the same app (I-31) | 2 | Only steps in another place are offered, by name | HL-09 | T-69 |
+| Old error messages stayed after a new answer; "expected" with every step ticked still advised doing the steps (I-32) | 1 | A message goes when its own question is answered; separate advice | plain language | T-70 |
+| Found in an early build of v1.4: the last step ticked after "I'll do it later" still said "Not fixed yet", and pages disagreed when every step was ticked and "expected" was chosen (I-33) | 2 | Ticking the last step drops the old answer and asks for a new one; every page uses the same rule | HL-04 | T-71, T-74 |
+| The reference and the message were missing from the page of an unfinished device, and the reference changed with a new answer (I-34) | 2 | One reference per device; the device page links back to the answer | HL-04, HL-09 | T-71, T-72 |
+| Found in an early build of v1.4: after a refused name was corrected, the first press on "Save" was lost on a phone, because the message went and the button moved (I-35) | 2 | The message about a typed name stays until the next save | HL-03 | TC-26, T-75 |
+| Found in an early build of v1.4: "Check" was ticked when the question was skipped, and a wrong answer was called "skipped" (I-36, I-23 again) | 1 | Ticked only after a right answer; two different sentences | honest labels | T-58, T-76 |
+| The result of a step the user cannot do did not name other steps that need the same person (I-39) | 3 | Every step that is left is named | HL-04, HL-09 | T-79, combination rule 5 |
+| With every step ticked and no answer, the list did not say what was missing (I-40) | 1 | "You ticked every step. Open it to save your answer." | HL-04 | T-80 |
+| On a phone the first household was below the screen, and on a phone held sideways the main buttons were not in view (I-37) | 2 | Shorter start page; the main button stays in view on the start, device and fix pages, also sideways | HL-01, HL-03 | scripted check |
+| The page of a finished device looked unfinished; without storage, "Go back to the steps" lost the ticks (I-38) | 2 | A note and a full progress line; the ticks travel in the address | HL-04 | T-77, T-78 |
+| Pages disagreed about progress: the device page and the list ticked "Act" for a Low risk with its step not done, and the device page called a wrong answer "skipped" (I-41, I-36 again) | 2 | One function draws the progress line on every page | honest labels, HL-04 | T-81, combination rule 6 |
+| On the result page the main button was below the screen: 1,025 px down on a phone (I-42) | 2 | It stays in view, as on the other pages. When someone's help is needed, it is "Copy the message", and the message comes right after the title | HL-04, HL-09 | T-82 |
+| Taking a tick away from a finished device removed the answer without a word (I-44) | 2 | The fix page says that the answer was removed and asks for a new one | HL-04 | T-85 |
+| While the re-check ran, a name of 30 wide letters ran off a phone screen (I-45) | 1 | Long names wrap there too | HL-05 | TC-13 |
+| The result said "you can still do this step yourself", which HomeLens cannot know, and that support could see the steps left, although HomeLens sends nothing (I-46) | 2 | "This step is separate, so you may be able to do it yourself"; the page says that Brightline is not told | honest labels, HL-09 | read by a reviewer |
+| Restarting the camera, one of the steps in Çetin et al. (2019, Appendix B), was missing | 2 | Added under "Also worth doing" | HL-03 | read |
+| A refused device name repeated the whole rule (I-43) | 1 | The message names the character, or the length | HL-03 | T-83 |
+| On a phone, "Check this network" was 1,308 px down | 2 | The button stays in view at the bottom of the window; the advice on fake messages is open | HL-01 | scripted check |
+
+- **Tests:** 86 (T-53 to T-56 and T-59 widened, T-61 to T-86 new). They also pass in Firefox and in WebKitGTK.
+- **Combination check:** four rules were written first, then a script tried 288 combinations. 24 failed in an early build and none after the fix. A fifth rule, added when a reviewer found the gap, failed for 28 combinations and none after the fix. A sixth, on the progress line, failed for 2 and none after the fix.
+- **Repeatable:** the scripts are now in `checks/`, with instructions.
+- **Learned:** T-54 tried one combination of ticks. A rule with three inputs needs every combination.
+- **Still open:** wording not tried with users (I-19); no real screen reader or phone (I-6); reminders out of scope (I-9).
+
+## v1.3 · fixes from an independent review (23 Dec 2026)
+**Where the evidence comes from:** a review of v1.2 against the brief and the marking schema, and scripted checks in headless Chrome.
+No participants took part, so this is **not** usability evidence. Severities are proposals for the author to confirm. Log: `docs/iteration/v1.3-check-log.md`.
+
+| Observed in v1.2 | Severity | Change in v1.3 | Linked to | Test |
+|---|---|---|---|---|
+| The journey began with "choose a household", but the problem begins with a provider's message that names no device (I-20) | 3 | The start page opens with a sample Brightline message | HL-01 | T-52 |
+| Nothing to choose when a step is impossible: another person has the app, no router login, no such setting (I-21) | 3 | New answer "I can't do one of the steps": who can help, and a message with the steps that person can do and the reference | HL-09 | T-53 to T-55, T-59 |
+| A High risk marked "expected" left the "Needs attention" list and filled the progress bar (I-14, second part) | 3 | Above Low risk, only ticked steps take a device off the list; "expected" is never counted as fixed | HL-04, honest labels | T-50, T-57, T-60 |
+| The simulated re-check showed a green "Looks normal" (I-22) | 3 | Yellow "simulated" note that says it does not prove the device is safe | HL-04 | T-20 |
+| After "I'll do it later" there was no way back to that device, and green ticks beside the next steps (I-23) | 2 | "Go back to the steps" is the main button; arrows, not ticks; next steps fit the answer | HL-03 | T-56 |
+| "Check" was ticked although the question was skipped (I-23) | 1 | Ticked only after a right answer | honest labels | T-58 |
+| On a phone the fix button was 2,377 px down; on a desktop the width was not used (I-11) | 2 | Explanation first, evidence closed on a phone (button at 1,699 px, link to the steps at 395 px); evidence beside the explanation on a desktop | HL-02 | scripted check |
+| A finished device stayed under the heading "Needs attention" while another was open (I-25) | 2 | Two groups on the list: "Needs attention" and "What you did" | HL-04 | T-10 |
+| Accented letters were rejected in device names (I-24) | 2 | Letters of any alphabet are accepted; `<`, `>`, `&` and quotes are still rejected | error prevention | T-30 |
+
+- **Tests:** 60 (51 from before, five of them updated for the new rules, plus T-52 to T-60).
+- **Still open:** wording not tried with users (I-19); no screen reader, Lighthouse or real phone (I-6); reminders out of scope (I-9).
+- **Next test:** usability round 1 on this version.
+
+## v1.2 · fixes from a defect review (21 Dec 2026)
+**Where the evidence comes from:** scripted checks in headless Chrome and a code review, both on v1.1.
+No participants took part, so this is **not** usability evidence. Severities (1 to 4) are proposals for the author to confirm. An untouched copy of v1.1 is kept outside this folder (`homelens_backup_v1.1`) for the "before" run.
+What was run, and what it showed: `docs/iteration/v1.2-check-log.md`.
+
+| Observed in v1.1 | Severity | Change in v1.2 | Linked to | Test |
+|---|---|---|---|---|
+| "I'll do it later" said "Reminder kept", but no reminder exists (I-2) | 3 | "Not fixed yet", and the page says HomeLens does not send reminders | HL-04, honest labels | T-41 |
+| "Marked safe" claimed more than HomeLens can know (I-5) | 3 | "Steps done"; "Expected" is shown in neutral, not green | HL-04 | Act test, T-21 |
+| Ticks and device name were lost after coming back (I-10) | 2 | Saved ticks, answer and name are restored | HL-03 | T-43 |
+| The page said the advice was checked against NCSC, with no record (I-7) | 3 | Each step names the NCSC page it was compared with, and the fix page links to it. **TODO (author): open both pages and confirm** | HL-02 | T-49 |
+| "This is expected" invited people to ignore a default password and turned a High risk green | 3 | New wording; the result says the risk is still there; never green | HL-02 | T-50 |
+| Back button: frozen "Checking" screen, old statuses, "Check again" ran in a loop | 3 | Restored pages load again; "Check again" replaces its own page | robustness | scripted check |
+| Device cards overlapped at 768 to 870 px wide | 2 | One column until 1024 px | NFR responsive | scripted check |
+| Error link "Tick step 2" moved focus to step 1; group errors not linked to their question (I-8) | 2 | Link moves to the missing step; `aria-describedby` on the group | WCAG 3.3.1 | T-42 |
+| No way to change a saved answer | 2 | "Change what I did" on the device page | heuristic 3 | T-47 |
+| A hand-written result link looked like a real result (I-4) | 1 | Accepted only when the browser cannot save | ADR-004 | T-44 |
+| Damaged saved data broke the list or the result page | 2 | Every saved field is checked when it is read | robustness | T-45 |
+| Curly apostrophes from phone keyboards were rejected | 2 | Accepted and stored as straight ones | error prevention | T-43 |
+| "See how to fix it" was a long scroll away on a phone (I-11) | 2 | "Go straight to the steps" link near the top, on small screens | HL-03 | scripted check |
+| Long names, 200% text and narrow screens caused sideways scroll or broken words | 2 | Text wraps; the journey steps wrap | WCAG 1.4.4, 1.4.10 | scripted check |
+| Logo link 22 px high (I-3); focus ring hidden on two results (I-12) | 1 | 44 px target; ring visible | WCAG 2.5.8, 2.4.7 | scripted check |
+| Privacy page claimed screen-reader support and that nothing leaves the browser | 2 | Says what was tested, what was not, and what a web host can see | honest labels | wording check |
+| Help pointed to a chat that does not exist; "Help" link landed on the wrong section | 2 | Says there is no real support line; link goes to the help box | HL-04 | wording check |
+| Flagged devices were not sorted by risk | 1 | Open devices first, then highest risk | HL-01 | T-48 |
+| "Demo reset" message showed when nothing had been cleared | 1 | Shown only when the results are gone | F-15 | T-46 |
+
+- **Tests:** 51 (39 from before, one of them updated for the new "Steps done" title, plus T-40 to T-51).
+- **After two more reviews of v1.2:** "Act" has no tick after "Not fixed yet"; no promise of "proof"; plainer wording in the evidence and router step; saving the same answer keeps its
+  reference (T-51); a fixed device says its evidence is from before the steps.
+- **Still open:** real reminders stay out of scope (I-9, ADR-001); no screen reader, Lighthouse or real phone yet (I-6).
+- **Next test:** the author repeats the failed v1.1 cases on v1.2, then usability round 1 with real people.
+
+## v1.1 · visual redesign, "home condition report" (21 Dec 2026)
+- **Observed:** v1.0 looked like a generic template app (blue header bar, pill badges, identical rounded cards, purple "AI" panel with a sparkle icon). Owner feedback: it read as template output, not a trustworthy service.
+- **Evidence:** before/after screenshots in `docs/iteration/` (v1.0-* vs v1.1-*, phone 390 px and desktop 1280 px).
+- **Severity:** Medium (trust and clarity, not function).
+- **Change:** new visual world documented in `DESIGN.md`. The check now reads like a UK home survey report: white report sheet on a grey-green desk, ruled sections instead of floating cards, numbered condition boxes for risk (1 low, 2 medium, 3 high, always with the word), a "SAMPLE DATA" stamp, highlighter-yellow marking for everything simulated (explanation panel, notices) and for the focus ring, a segmented Find/Check/Act/Confirm rule, a house-and-lens logo mark. Only `styles.css`, the logo in the six pages, one icon in `app.js` and the version number changed; wording, behaviour and ids are untouched.
+- **Linked to:** NFR trust/clarity; WCAG 2.2 AA.
+- **Next test:** 39/39 tests pass; axe-core 0 violations on 8 page states at 390 and 1280 px. Still to do: ask 2–3 interviewees which version they trust more (counts as the before/after iteration evidence only if done with real people).
+
+## v1.0 · full MVP build from the design and functional specs (21 Dec 2026)
+Built from `docs/specs/DESIGN_SPEC.md` and `docs/specs/FUNCTIONAL_SPEC.md`. No usability evidence yet: wording of
+explanations, teach-back questions and fix steps is still **placeholder** (marked in `data.js`).
+- **Simulated check (F-02/F-03):** 4-stage progress with cancel; failure via *Demo controls* or `?simulate=error`, with
+  *Try again* / *Choose another household*. `?fast=1` and the test runner make it instant.
+- **Device list (F-04):** "Checked HH:MM today" line, "All issues resolved" panel, device icons, risk meter (text + bars),
+  "Looks normal" heading, *Check again* (F-25), "What the risk levels mean" aside.
+- **Device page (F-06–F-08):** evidence rows labelled by kind of activity with a one-line summary; table stacks on phones
+  (keeps table semantics + ARIA roles); Simulated AI panel with disclosure; **teach-back question** (attempts saved,
+  does not block the fix).
+- **Fix page (F-09):** only required steps are checkboxes, with a live "x of y required steps ticked" counter; optional
+  steps are a tip list; choice tiles; button "Save what I did".
+- **Done page (F-12/F-13):** icon, simulated re-check with loading and (`?simulate=error`) failure + retry, reference box,
+  household progress bar, teach-back line, "Fix the next device".
+- **Robustness (F-15–F-18):** reset notice; storage-unavailable notice and URL fallback; "looks normal" page for normal
+  devices; not-found for missing ids; `<noscript>` message and loading skeletons on every page.
+- **Scope and privacy (F-19/F-20/F-26):** "About this demo" panel; footer with version, simulated-demo notice and Reset as
+  a button; privacy page rewritten (9 sections + accessibility statement).
+- **Design system:** one token set, header pill + byline, mobile nav, journey progress indicator, inline SVG icons
+  (no requests), forced-colours and reduced-motion rules.
+- **Code:** pure functions extracted for unit tests; state schema v2 with a tolerant loader (ADR-004).
+- **Tests:** 39 in `tests.html` (13 original unchanged + T-14 to T-39), all passing in headless Chrome.
+- **Fixed before release (I-1):** after a right teach-back answer, keyboard focus was lost because the button disappeared.
+  Focus now moves to the result. Regression test added later, in v1.2 (T-40).
+
+## v0.1 · first working slice (scaffold)
+- Find → Check → Act → Confirm built from the M40707 starter kit.
+- Three sample households (one with no issues), four flagged devices.
+- Error states: no household chosen; no outcome chosen; required step not ticked; invalid device name; unknown link.
+- tests.html: 13 acceptance tests, all passing.

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acceptance tests</title>
+  <link rel="icon" href="data:,">
+  <style>
+    /* tests.html has no CSP, so it keeps its own inline styles. Token values are
+       copied from styles.css so a broken stylesheet cannot break the test page. */
+    :root { --brand: #1f5240; --brand-dark: #143a2d; --ink: #16211c; --muted: #4a5650; --line: #d3dbd5; --bg: #eef1ed;
+      --card: #fff; --ok: #1c6637; --ok-bg: #e2f1e6; --danger: #a3221a; --danger-bg: #fae5e2; --focus: #ffd23f; }
+    body { margin: 0; font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+    main { max-width: 72rem; margin: 0 auto; padding: 24px 16px; }
+    h1 { margin: 0 0 8px; font-size: 1.625rem; }
+    p { max-width: 68ch; }
+    button { font: inherit; font-weight: 650; min-height: 48px; padding: 10px 20px; border: 0; border-radius: 4px; background: var(--brand); color: #fff; cursor: pointer; }
+    button:hover { background: var(--brand-dark); }
+    button:focus-visible, #summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 6px var(--ink); }
+    #summary { font-weight: 700; margin: 16px 0 8px; padding: 10px 14px; border-radius: 4px; background: var(--card); border: 1px solid var(--line); }
+    #summary.pass { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+    #summary.pass::before { content: "\2713  "; }
+    #summary.fail { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+    #summary.fail::before { content: "\2717  "; }
+    ol { padding-left: 1.6rem; margin: 0; }
+    li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+    li.pass { color: var(--ok); }
+    li.fail { color: var(--danger); font-weight: 600; }
+    .why { font-weight: 400; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .875rem; }
+    iframe { width: 390px; max-width: 100%; height: 640px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+    .grid { display: grid; gap: 24px; }
+    @media (min-width: 60rem) { .grid { grid-template-columns: 1fr 390px; align-items: start; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Acceptance tests</h1>
+    <p>Each test does what a user would do, then checks the result. The tests are in <code>tests.js</code>.</p>
+    <p>Tests run against sample data only. Unit tests call functions in app.js through the frame.</p>
+    <button id="run" type="button">Run all tests</button>
+    <p id="summary" tabindex="-1" role="status">Not run yet</p>
+    <div class="grid">
+      <ol id="results"></ol>
+      <iframe id="app" title="The app under test" src="index.html"></iframe>
+    </div>
+  </main>
+  <script src="data.js"></script>
+  <script src="runner.js"></script>
+  <script src="tests.js"></script>
+</body>
+</html>
