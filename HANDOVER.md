@@ -25,7 +25,7 @@ Traffic, detection and the AI explanation are simulated with sample data.
 
 1. Download or clone the repository.
 2. Open the folder in VS Code; start Live Preview (or double-click `index.html`).
-3. Run the tests: open `tests.html` from Live Preview and press **Run all tests**. Expected: 146 passed, 0 failed. For the longer browser checks, see `checks/README.md`.
+3. Run the tests: open `tests.html` from Live Preview and press **Run all tests**. Expected: 149 passed, 0 failed. For the longer browser checks, see `checks/README.md`.
 4. To publish a change: push or upload the changed files; GitHub Pages updates in about a minute.
 5. Before each tester: use **Reset the demo** in the footer.
 6. To change wording or sample devices: edit `data.js` only. Tests read their expected values from it.

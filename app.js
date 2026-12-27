@@ -366,11 +366,11 @@ function setTitle(text) { document.title = text + " · " + APP.serviceName; }
 function doneBusy(node) { if (node) node.removeAttribute("aria-busy"); }
 
 // Copy, or select the words when the browser does not allow copying
-function copyOnClick(button, said, node, words) {
+function copyOnClick(button, said, node, words, failed = APP.copyFailed) {
   $(button).addEventListener("click", async () => {
     let copied = false;
     try { await navigator.clipboard.writeText(words()); copied = true; } catch (e) { getSelection().selectAllChildren(node); }
-    setTextSafe(said, copied ? APP.copyDone : APP.copyFailed);
+    setTextSafe(said, copied ? APP.copyDone : failed);
   });
 }
 
@@ -1027,6 +1027,9 @@ if (page === "fix") {
       if (autoStep && left.length > 1) $("#blocked-" + autoStep).checked = false;   // a tick was taken back: ask again (I-60)
       autoStep = null;
       const on = $("#outcome-blocked").checked && left.length > 0;
+      // The hint promises only the questions that will be asked (I-100)
+      const blocked = APP.outcomes.find((o) => o.value === "blocked");
+      $("label[for=outcome-blocked] .hint").textContent = left.length > 1 ? blocked.hint : blocked.hintOneStep;
       req.forEach((s) => show($("#blocked-" + s.id), left.includes(s)));
       if (on && left.length === 1) {                 // only one step left: no need to ask
         $("#blocked-" + left[0].id).checked = true;
@@ -1210,7 +1213,7 @@ if (page === "done") {
     const lines = homeRecord(h, devicesState);
     setTextSafe("#record-title", fill(APP.recordTitle, { household: h.name }));
     $("#record-list").replaceChildren(...lines.map((x) => el("li", {}, deviceTag(x.device, devicesState[x.device.id]), linesOf(x.line))));
-    copyOnClick("#record-copy", "#record-copied", $("#record-list"), () => [fill(APP.recordFirst, { household: h.name })].concat(lines.map((x) => x.line)).join("\n"));
+    copyOnClick("#record-copy", "#record-copied", $("#record-list"), () => [fill(APP.recordFirst, { household: h.name })].concat(lines.map((x) => x.line)).join("\n"), APP.copyRecordFailed);
     // On a phone, after "I can't", the message is what matters: the full record is one press away
     if (record.outcome === "blocked" && !window.matchMedia("(min-width: 48rem)").matches) {
       const fold = el("details", { class: "details-plain", id: "record-details" }, el("summary", {}, APP.recordShow));

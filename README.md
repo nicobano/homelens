@@ -43,10 +43,10 @@ The same table is shown in the app (*About this demo* on the start page). Everyt
 ## Run it
 
 1. Open the folder in VS Code and start **Live Preview** (or double-click `index.html`).
-2. Tests: open `tests.html` from Live Preview or the live site and press **Run all tests**. Expected: 146 passed, 0 failed
+2. Tests: open `tests.html` from Live Preview or the live site and press **Run all tests**. Expected: 149 passed, 0 failed
    (13 acceptance tests from v0.1, T-14 to T-29 acceptance tests and T-30 to T-39 unit tests from v1.0,
    T-40 to T-51 regression tests for v1.2 fixes; the other fixes were checked by script or by reading, see `docs/iteration/v1.2-check-log.md`;
-   T-52 to T-60 cover v1.3, see `docs/iteration/v1.3-check-log.md`; T-61 to T-86 cover v1.4, see `docs/iteration/v1.4-check-log.md`; T-87 to T-100 cover v1.5, see `docs/iteration/v1.5-check-log.md`; T-101 to T-146 cover v1.6 (T-112 to T-125 were written for rules that planted faults showed to be untested), see `docs/iteration/v1.6-check-log.md`).
+   T-52 to T-60 cover v1.3, see `docs/iteration/v1.3-check-log.md`; T-61 to T-86 cover v1.4, see `docs/iteration/v1.4-check-log.md`; T-87 to T-100 cover v1.5, see `docs/iteration/v1.5-check-log.md`; T-101 to T-149 cover v1.6 (T-112 to T-125 were written for rules that planted faults showed to be untested), see `docs/iteration/v1.6-check-log.md`).
    Tests cannot run from a double-clicked file; the app itself works from `file://`.
 3. Publish: push to GitHub, then *Settings → Pages → Deploy from a branch → main / (root)*.
 

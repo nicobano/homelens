@@ -208,7 +208,8 @@ const APP = {
   outcomeQuestion: "How did it go?",
   outcomes: [
     { value: "fixed",    label: "I've done the steps" },
-    { value: "blocked",  label: "I can't do one of the steps", hint: "For example, someone else has the app. We ask which step, and why." },
+    { value: "blocked",  label: "I can't do one of the steps", hint: "For example, someone else has the app. We ask which step, and why.",
+      hintOneStep: "For example, someone else has the app. We ask why." },
     { value: "later",    label: "I'll do it later" },
     { value: "expected", label: "I expected this: I know why it happened", hint: "Only if you, or someone you live with, caused it." }
   ],
@@ -249,6 +250,7 @@ const APP = {
   copyButton: "Copy the message",
   copyDone: "Copied. You can paste it into a message.",
   copyFailed: "This browser does not allow copying here. The message is selected, so you can copy it yourself.",
+  copyRecordFailed: "This browser does not allow copying here. The record is selected, so you can copy it yourself.",
   askTitle: "Message you can send or read out",
   errorChooseStep: "Choose the step you cannot do",
   errorChooseReason: "Choose what is stopping you",
@@ -361,7 +363,7 @@ const HOUSEHOLDS = [
   {
     id: "h1",
     name: "Flat share",
-    summary: "Four people, nine devices. Received the message",
+    summary: "Four people, nine devices. Got this alert",
     devices: [
       {
         id: "cam1", name: "Hallway camera", techName: "IPCam-3A1F", type: "Camera", room: "Hallway",
@@ -438,7 +440,7 @@ const HOUSEHOLDS = [
   {
     id: "h2",
     name: "Family home",
-    summary: "Two adults, two children, twelve devices. Received the message",
+    summary: "Two adults, two children, twelve devices. Got this alert",
     devices: [
       {
         id: "spk2", name: "Kitchen speaker", techName: "ECHO-4F2", type: "Speaker", room: "Kitchen",

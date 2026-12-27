@@ -1474,3 +1474,29 @@ test("T-146 Check: the note about the simulated AI comes after the button, and t
   expect(note.textContent).toContain("No AI ran");
   expect(!!(app.find("#fix-link").compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
 });
+
+// 27 December: four small faults found in a walk of the published site at phone size
+test("T-147 Act: 'I can't do one of the steps' says that it asks which step only when it will (I-100)", async (app) => {
+  const hint = () => app.text("label[for=outcome-blocked] .hint");
+  await app.open("fix.html?id=tv1");                                            // one step
+  expect(hint().includes("which step")).toBe(false);
+  await app.open("fix.html?id=" + CAM.id);                                      // two steps
+  expect(hint()).toContain("which step");
+  app.find("#step-s1").click();                                                 // one step left
+  expect(hint().includes("which step")).toBe(false);
+});
+
+test("T-148 Confirm: when copying is blocked, the record is called a record and the message a message (I-101)", async (app) => {
+  await saveFix(app, CAM, "fixed");
+  await app.click("#record-copy");
+  await new Promise((r) => setTimeout(r, 150));
+  expect([APP.copyDone, APP.copyRecordFailed].includes(app.text("#record-copied"))).toBeTrue("Wrong answer after pressing Copy the record");
+  expect(APP.copyRecordFailed).toContain("The record is selected");
+  expect(APP.copyFailed).toContain("The message is selected");
+});
+
+test("T-149 Entry: the households with a problem say that they got the alert (I-103)", async (app) => {
+  await app.open("index.html");
+  expect(app.text("#households").includes("Received the message")).toBe(false);
+  expect(HOUSEHOLDS.every((h) => /Got this alert$/.test(h.summary) === h.devices.some((d) => d.state !== "ok"))).toBe(true);
+});
