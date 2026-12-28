@@ -627,3 +627,12 @@ body[data-page="privacy"] .main .card > h2 .icon { margin-top: calc((1em * var(-
   .pill-sample { order: 0; }
   .site-nav { flex: 1 1 100%; }
 }
+
+/* v2.1 ---------------------------------------------------------------------------------------------- */
+/* The save bar belongs to the whole form on a phone, so it can be in view while the steps are read (I-113) */
+@media (max-width: 47.99rem) { #fix-form .answer { display: contents; } }
+/* Green only when no required step is left in the home (I-117) */
+.result:not(.is-finished) .result-icon { color: var(--ink); }
+.panel-neutral.result:not(.is-finished) .result-icon { color: var(--warn); }
+.result:not(.is-finished) .household-bar::-webkit-progress-value { background: var(--ink); }
+.result:not(.is-finished) .household-bar::-moz-progress-bar { background: var(--ink); }

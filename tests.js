@@ -1393,7 +1393,8 @@ test("T-138 Help: the message lists the steps in the order of the fix page, whic
   const spk = ALL_FLAGGED.find((d) => d.id === "spk2");
   await app.open("index.html");
   const words = low(W().helpMessage(spk, { outcome: "blocked", blockedStep: "s3", reason: "person", steps: [], ref: "HL-12345" }));
-  expect(words.indexOf("remote access") > 0 && words.indexOf("remote access") < words.indexOf("password")).toBeTrue(words);
+  const list = words.slice(words.indexOf("1. "));                       // after the first line, which names the helper
+  expect(list.indexOf("remote access") > 0 && list.indexOf("remote access") < list.indexOf("password")).toBeTrue(words);
 });
 
 test("T-139 Help: a second step for another person gets its own message, and nothing says the user can do it (I-97)", async (app) => {
@@ -1663,11 +1664,81 @@ test("T-165 Entry: on a phone the demo parts share one closed fold after the sta
   expect(shown(app, "#about-demo") && app.find("#about-demo").open).toBe(true);
 });
 
-test("T-166 Confirm: on a phone the record is one press away, and its lines are all there", async (app) => {
+test("T-166 Confirm: the record shows what is done and what is left without a press, also on a phone", async (app) => {
   await saveFix(app, CAM, "fixed");
-  expect(shown(app, "#record-list")).toBe(false);
-  expect(app.text("#record-details summary")).toBe(APP.recordShow);
-  expect(app.all("#record-list > li").length).toBe(FLAGGED.length);
-  await app.click("#record-copy");
   expect(shown(app, "#record-list")).toBe(true);
+  expect(app.all("#record-list > li").length).toBe(FLAGGED.length);
+  expect(app.text("#record-list")).toContain("Not done:");
+});
+
+// --- v2.1: faults named by a review of v2.0 --------------------------------------
+test("T-167 Act: on a phone the last tick brings the save button into view, and does not cover that step", async (app) => {
+  for (const d of ALL_FLAGGED) {
+    await app.open("fix.html?id=" + d.id);
+    for (const s of d.steps.filter((x) => x.required)) await pick(app, "#step-" + s.id);
+    const save = app.find("#fix-form button[type=submit]").getBoundingClientRect();
+    const last = app.all("#steps .choice").pop().getBoundingClientRect();
+    expect(save.top >= 0 && save.bottom <= app.doc.defaultView.innerHeight).toBeTrue(d.id + ": Save is out of view");
+    expect(last.bottom <= save.top || last.top >= save.bottom).toBeTrue(d.id + ": Save covers the last step");
+  }
+  expect(app.text("#steps-saved")).toContain("Save your answer to finish");
+});
+
+test("T-168 Confirm: an answer that leaves the device open names the other open device, with its button in the panel", async (app) => {
+  await chooseBlocked(app, CAM, "person", "s1");
+  expect(app.text("#household-progress")).toContain("Living room TV also needs attention");
+  expect(Boolean(app.find("#next-device").closest("#result"))).toBe(true);
+  expect(Boolean(app.find("#ask").compareDocumentPosition(app.find("#next-device")) & 4)).toBe(true);   // the message comes first
+  await saveFix(app, CAM, "later");
+  expect(Boolean(app.find("#next-device").closest("#main-action"))).toBe(true);
+  expect(app.text("#household-progress")).toContain("Living room TV also needs attention");
+  await saveFix(app, TV, "fixed");
+  expect(app.text("#household-progress").includes("also needs")).toBe(false);                          // the heading names it
+});
+
+test("T-169 Help: every message starts with who it is for", async (app) => {
+  await app.open("index.html");
+  const to = (id, blockedStep, reason) => W().helpMessage(ALL_FLAGGED.find((d) => d.id === id), { outcome: "blocked", blockedStep, reason, steps: [], ref: "HL-12345" }).split("\n")[0];
+  expect(to("cam1", "s1", "person")).toBe("To the person who has the app or the password:");
+  expect(to("cam1", "s1", "setting")).toBe("To the maker's support team:");
+  expect(to("spk2", "s2", "person")).toBe("To whoever looks after the router:");
+  expect(to("spk2", "s2", "router")).toBe("To Brightline support:");
+  expect(to("spk2", "s2", "setting")).toBe("To Brightline support:");
+});
+
+test("T-170 Help: after copying, and on the list, HomeLens asks if the person has answered and leads back to the steps", async (app) => {
+  await chooseBlocked(app, CAM, "person", "s1");
+  expect(app.text("#ask-answered")).toBe("");
+  await app.click("#ask-copy");
+  expect(app.text("#ask-answered")).toContain(APP.answeredQuestion);
+  await app.open("network.html?h=" + H1.id);
+  const card = app.all("#still-open a").find((a) => a.textContent.includes(CAM.name));
+  expect(card.textContent).toContain(APP.answeredQuestion);
+  expect(card.getAttribute("href")).toBe("fix.html?id=" + CAM.id);
+  const other = app.all("#still-open a").find((a) => a.textContent.includes(TV.name));
+  expect(other.textContent.includes(APP.answeredQuestion)).toBe(false);
+});
+
+test("T-171 Confirm: the result is green only when no required step is left in the home", async (app) => {
+  const green = () => app.find("#result").classList.contains("is-finished");
+  const colour = () => app.doc.defaultView.getComputedStyle(app.find("#result-icon")).color;
+  await saveFix(app, CAM, "fixed");
+  expect(green()).toBe(false);
+  const before = colour();
+  await saveFix(app, TV, "expected");                                  // Low risk: off the list, but its step is not done
+  expect(green()).toBe(false);
+  await saveFix(app, TV, "fixed");
+  expect(green()).toBe(true);
+  expect(colour() === before).toBe(false);
+});
+
+test("T-172 Check: the optional question and the words start closed, and an answered question is open", async (app) => {
+  await app.open("device.html?id=" + CAM.id);
+  expect(app.find("#teachback-details").open).toBe(false);
+  expect(shown(app, "dl.glossary")).toBe(false);
+  app.find("#teachback-details").open = true;
+  await app.choose("#tb-" + CAM.teachBack.answer);
+  await app.click("#teachback-form button[type=submit]");
+  await app.open("device.html?id=" + CAM.id);
+  expect(app.find("#teachback-details").open).toBe(true);
 });

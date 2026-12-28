@@ -1,4 +1,4 @@
-# HomeLens · design system (v2.0, "home condition report")
+# HomeLens · design system (v2.1, "home condition report")
 
 Redesign of v1.0. Tokens live in `styles.css` §1.
 
@@ -60,3 +60,9 @@ No inline styles (CSP), every test hook id, status never by colour alone, 48 px 
 - On a phone the hint of an answer shows once the answer is chosen. It stays in the label, so a screen reader always reads it.
 - The phone footer keeps the simulation notice, the version and the links.
 - Each fold is at least 48 px high.
+
+## v2.1 amendments
+- On the result page, the icon and the bar are green only when no required step is left in the home. Until then they are ink. The "Steps done" tag of one device stays green.
+- On a phone the save bar belongs to the whole fix form, so it comes into view with the last tick.
+- The way to the next device stays inside the result panel, after the message.
+- "Words we use" and the optional question start closed at every width. The record is never folded.

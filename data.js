@@ -5,14 +5,14 @@
 // Fix steps: "basis" on each step says which public NCSC page it was compared with
 // (APP.adviceSources). "own" means the page does not say it in those words.
 // The author must still open both pages and confirm the comparison.
-// Draft wording: the explanations and check questions have not been tried with
-// users yet (issue I-19). Interviews and usability tests decide the final words.
+// Draft wording: this repository holds no record of a user test of the
+// explanations and check questions (issue I-19).
 // ==========================================================================
 const APP = {
   serviceName: "HomeLens",
   orgName: "Brightline Broadband",   // fictional organisation
   refPrefix: "HL",
-  version: "2.0",                     // shown in the footer (F-26)
+  version: "2.1",                     // shown in the footer (F-26)
   orgByline: "by Brightline Broadband",
   sampleBadge: "Sample data",
 
@@ -200,7 +200,7 @@ const APP = {
   causeLine: "HomeLens found: {cause}",
   stepsQuestion: "Steps to make this device safer",
   stepsHint: "Tick each step when it is done.",
-  stepsSaved: "Your ticks are saved in this browser.",
+  stepsSaved: "Ticks are kept in this browser. Save your answer to finish.",
   stepsProgress: "{done} of {total} required steps ticked",
   stepLabel: "Step {n}",
   howTo: "How to do step {n}",
@@ -226,19 +226,23 @@ const APP = {
   blockedReasons: [
     { value: "person", label: "Someone else has the app or the password", labelOnRouter: "Someone else looks after the router, such as a landlord",
       next: "Send the message below to the person who has the app or the password. They may need to be near the device.",
+      to: "the person who has the app or the password",
       ask: "The HomeLens check from Brightline Broadband says {our} may be unsafe. Could you please {step}? Tell me when it is done, so I can tick it.",
       askMany: "The HomeLens check from Brightline Broadband says {our} may be unsafe. Could you please do these things?\n{list}\nTell me when they are done, so I can tick them.",
-      onRouter: { next: "Send the message below to whoever looks after the router, such as a landlord. They need the router's password to do this." } },
+      onRouter: { to: "whoever looks after the router", next: "Send the message below to whoever looks after the router, such as a landlord. They need the router's password to do this." } },
     { value: "router", label: "I can't sign in to the router",
       next: "Ask Brightline, your broadband provider. Call the number on your bill and read them the message below. If someone else pays the bill, such as a landlord, ask that person first.",
+      to: "Brightline support",
       ask: "HomeLens found a problem with {my}. I need to {step}, but I cannot sign in. Can you help?" },
     { value: "setting", label: "I can't find the setting, or it does not exist",
       title: "Not fixed yet: {name}, a setting you could not find",
       next: "Look for the model name on the device, then send the maker the question below or search its help pages. If the maker says the device cannot do this, ask if it is still safe to use, or plan to replace it.",
+      to: "the maker's support team",
       ask: "I need to {step}, but I cannot find the setting. Where is it? The device shows up on my Wi-Fi as {tech}.",
       onRouter: {
         title: "Not fixed yet: {name}, a router setting you could not find",
         next: "Ask Brightline, your broadband provider, because the setting is on the router, not on the device. The number is on your bill.",
+        to: "Brightline support",
         ask: "I need to {step}, but I cannot find the setting. Where is it on my router?" } }
   ],
   blockedMeanwhile: "If you can do without the device, keep it switched off and turn it on only to do the steps.",
@@ -252,8 +256,13 @@ const APP = {
   blockedOthers: { one: "This step is separate, so you may be able to do it yourself: {list}.", many: "These steps are separate, so you may be able to do them yourself: {list}." },
   // The person with the app or the login can do the other steps too, so the message lists them too
   blockedSameHelp: "The message also lists the other steps that need the same person.",
+  askTo: "To {to}:",                 // the first line of every message (I-115)
   copyButton: "Copy the message",
   copyDone: "Copied, not sent. Paste it into a message to the person who can help.",
+  // Nothing is sent or tracked: only the user knows if the other person has answered (I-116)
+  answeredQuestion: "Has the person answered?",
+  answeredNext: "If a step is done, go back to the steps and tick it.",
+  answeredCard: "Has the person answered? Open the steps to tick what is done.",
   copyRecordDone: "Copied. You can paste it into a message.",
   copyFailed: "This browser does not allow copying here. The message is selected, so you can copy it yourself.",
   copyRecordFailed: "This browser does not allow copying here. The record is selected, so you can copy it yourself.",
@@ -304,6 +313,8 @@ const APP = {
   recheckAgain: "Re-check again",
   nothingLeft: "No required step is left.",
   householdProgress: "Steps done on {fixed} of {total} devices in {household}",
+  // Under the heading of an answer that leaves this device open, so the others are named too (I-114)
+  alsoOpen: { one: "{name} also needs attention.", many: "{n} other devices also need attention." },
   backToSteps: "Go back to the steps",
   nextTitle: "What happens next",
   backToMyDevices: "Back to my devices",
@@ -316,7 +327,6 @@ const APP = {
   recordLine: "{device}{ref}. {steps}",
   recordRef: " (reference {ref})",
   recordFirst: "HomeLens record for {household}.",
-  recordShow: "Show what is done and what is left",
   recordCopy: "Copy the record",
   recordShared: "Anyone who uses this browser can open this record.",
   recordDelete: "Delete all saved answers",
@@ -387,7 +397,7 @@ const HOUSEHOLDS = [
           why: "This camera still uses the password it came with. Strangers can take over cameras like this, watch the video or use them to attack other networks.",
           other: "It could also be a cloud backup you turned on recently. Even then, change the password it came with."
         },
-        // Draft wording: not tried with users yet (I-19)
+        // Draft wording: no user test on record here (I-19)
         teachBack: {
           question: "What is the main problem with the hallway camera?",
           options: [
@@ -420,7 +430,7 @@ const HOUSEHOLDS = [
           why: "Old TV software can have known security holes. Unusual connections can mean an app on the TV is misbehaving.",
           other: "Many TVs contact advertising servers often. The repeated contact may be harmless, but the old software is still worth fixing."
         },
-        // Draft wording: not tried with users yet (I-19)
+        // Draft wording: no user test on record here (I-19)
         teachBack: {
           question: "Why is the living room TV worth fixing?",
           options: [
@@ -464,7 +474,7 @@ const HOUSEHOLDS = [
           why: "An open way in lets anyone on the internet try to reach the device. Repeated log-in attempts suggest someone is trying to guess the password.",
           other: "Some apps open this automatically for remote features. If nobody needs to reach the speaker from outside the home, it should be closed."
         },
-        // Draft wording: not tried with users yet (I-19)
+        // Draft wording: no user test on record here (I-19)
         teachBack: {
           question: "What has the kitchen speaker done?",
           options: [
@@ -496,7 +506,7 @@ const HOUSEHOLDS = [
           why: "Default passwords are often published online. A stranger could switch the plug or use it as a way into your network.",
           other: "The plug may already have the newest version, and the maker's list may be out of date. Check the version in the plug's app. If the maker no longer sends updates, consider replacing the plug."
         },
-        // Draft wording: not tried with users yet (I-19)
+        // Draft wording: no user test on record here (I-19)
         teachBack: {
           question: "Why is the bedroom plug a risk?",
           options: [

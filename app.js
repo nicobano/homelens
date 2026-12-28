@@ -166,7 +166,7 @@ function helpMessage(device, record) {
   const words = device.steps.filter((s) => asked.includes(s)).map((s) => s.ask || s.short);   // in the order of the fix page
   // Several things to do are easier to follow, and to tick off, as a numbered list
   const list = words.map((w, i) => i + 1 + ". " + w.charAt(0).toUpperCase() + w.slice(1)).join("\n");
-  return fill(words.length > 1 ? reason.askMany : reason.ask, { our: own || "our " + plain, my: own || "my " + plain, step: words[0], list, tech: device.techName, ref: record.ref });
+  return fill(APP.askTo, { to: reason.to }) + "\n" + fill(words.length > 1 ? reason.askMany : reason.ask, { our: own || "our " + plain, my: own || "my " + plain, step: words[0], list, tech: device.techName, ref: record.ref });
 }
 // The other steps left that need the same person: whoever has the app has it for all of the app's steps (I-48).
 // "I can't sign in" and "I can't find the setting" are about one step only.
@@ -529,7 +529,7 @@ const glossary = $("#glossary");
 if (glossary) {
   const dl = el("dl", { class: "glossary" });
   APP.glossary.forEach((g) => dl.append(el("dt", {}, g.term), el("dd", {}, g.def)));
-  glossary.replaceChildren(el("details", { class: "details-plain", open: true }, el("summary", {}, el("h2", {}, APP.glossaryTitle)), dl));
+  glossary.replaceChildren(el("details", { class: "details-plain" }, el("summary", {}, el("h2", {}, APP.glossaryTitle)), dl));
 }
 // On a phone, help and the words share one closed fold. The Help link opens it
 const help = $("#help");
@@ -781,17 +781,19 @@ if (page === "network") {
         const st = statusOf(d);
         const open = isOpen(d, state.devices[d.id]);
         const ticked = requiredSteps(d).length - unticked(d, (state.devices[d.id] || {}).steps).length;
+        const waits = st === "blocked";                                              // someone else was asked: back to the steps to tick (I-116)
         const unsaved = st === "attention" && ticked === requiredSteps(d).length;    // only the answer is missing: go straight to it
-        return el("a", { class: "card card-link device" + (st === "fixed" ? " is-resolved" : ""), href: (unsaved ? "fix.html?id=" : "device.html?id=") + d.id },
+        return el("a", { class: "card card-link device" + (st === "fixed" ? " is-resolved" : ""), href: (unsaved || waits ? "fix.html?id=" : "device.html?id=") + d.id },
           el("span", { class: "device-icon" }, deviceIcon(d)),
           el("span", { class: "device-body" },
             el("h3", { class: "title" }, displayName(d)),
             el("span", { class: "device-status" }, deviceTag(d, state.devices[d.id])),
             open && ticked ? el("span", { class: "hint block" }, unsaved ? APP.answerMissing : fill(APP.stepsTicked, { done: ticked, total: requiredSteps(d).length })) : null,
+            waits ? el("span", { class: "block" }, APP.answeredCard) : null,
             el("span", { class: "hint block" }, d.type + " · " + d.room),
             // A finished device keeps the risk it had, so that the list never says less than the check did (I-94)
             open ? el("span", { class: "risk block" }, "Likely risk: ", el("strong", {}, d.risk), " ", riskMeter(d.risk)) : el("span", { class: "hint block risk-was" }, fill(APP.riskWas, { risk: d.risk })),
-            el("span", { class: "cta" }, open ? APP.cardCta : APP.cardCtaDone, icon("arrow-right"))));
+            el("span", { class: "cta" }, waits ? APP.backToSteps : open ? APP.cardCta : APP.cardCtaDone, icon("arrow-right"))));
       };
       // Two groups, so a finished device never sits under "Needs attention"
       const group = (title, id, devices) => devices.length ? [el("h2", {}, title), el("div", { class: "list", id }, devices.map(card))] : [];
@@ -903,8 +905,8 @@ function renderTeachBack(d) {
       el("div", { class: "choices" }, tb.options.map((o) => choice("radio", "teachback", "tb-" + o.value, o.value, o.label)))),
     el("div", { class: "actions" }, el("button", { class: "button button-secondary", type: "submit" }, APP.teachBackButton)),
     el("div", { id: "teachback-result", role: "status", "aria-live": "polite", tabindex: "-1" }));
-  // Closed on a phone, like the evidence: it is optional, and the fix comes first (I-86)
-  const box = el("details", { id: "teachback-details", open: !PHONE },
+  // Closed: it is optional, and the fix comes first (I-86, and at every width since I-119)
+  const box = el("details", { id: "teachback-details" },
     el("summary", {}, el("h2", { id: "teachback-title" }, APP.teachBackTitle)),
     el("p", { class: "hint", id: "teachback-intro" }, APP.teachBackIntro),
     form);
@@ -1114,6 +1116,8 @@ if (page === "fix") {
     req.forEach((s) => { const x = $("#also-" + s.id); if ((shown.alsoBlocked || []).includes(s.id) && !x.closest(".choice").hidden) { x.checked = true; alsoGroup.open = true; } });
     syncAlso();
     [steps, outcomes, stepChoices].forEach((n) => n.addEventListener("change", showQuestions));
+    // The last tick brings the save bar into view; the step just ticked must not end up behind it (I-113)
+    steps.addEventListener("change", (e) => e.target.closest(".choice").scrollIntoView({ block: "nearest" }));
     outcomes.addEventListener("change", () => { const note = $("#answer-dropped"); if (note.textContent === APP.answerCleared) note.textContent = ""; });
     reasons.addEventListener("change", showQuestions);
     [steps, outcomes, stepChoices, reasons, alsoChoices].forEach((n) => n.addEventListener("change", () => {
@@ -1172,10 +1176,11 @@ if (page === "done") {
     const devicesState = fromUrl ? Object.assign({}, loadState().devices, { [d.id]: record }) : loadState().devices;
     const stillOpen = sortFlagged(h.devices, devicesState).filter((x) => x.id !== d.id && isOpen(x, devicesState[x.id]));
     const sum = householdSummary(h, devicesState);
-    const titleText = resultTitle(d, record, name, stillOpen.map(displayName), sum.fixed === sum.flagged ? h.name : null);
+    const homeFinished = sum.fixed === sum.flagged;
+    const titleText = resultTitle(d, record, name, stillOpen.map(displayName), homeFinished ? h.name : null);
     setTitle(titleText);
     const panel = $("#result");
-    panel.className = PANELS[record.outcome] + " result";
+    panel.className = PANELS[record.outcome] + " result" + (homeFinished ? " is-finished" : "");   // green only then (I-117)
     $("#result-icon").replaceChildren(icon(TAG_ICONS[record.outcome], "icon-xl"));
     setTextSafe("#done-title", titleText);
     showStages([d], { [d.id]: record });
@@ -1213,6 +1218,9 @@ if (page === "done") {
       const text = $("#ask-text");
       text.textContent = helpMessage(d, record);
       copyOnClick("#ask-copy", "#ask-copied", text, () => text.textContent);
+      $("#ask").addEventListener("click", (e) => {          // copied is not sent, and sent is not done (I-116)
+        if (e.target.closest("#ask-copy")) $("#ask-answered").replaceChildren(el("strong", {}, APP.answeredQuestion), " ", APP.answeredNext);
+      });
       $("#ask").hidden = false;
       recheck.firstElementChild.after($("#ask"));           // the message follows the sentence that announces it
       second.forEach((m) => {
@@ -1243,7 +1251,8 @@ if (page === "done") {
       p.hidden = false;
     }
 
-    setTextSafe("#household-progress", fill(APP.householdProgress, { fixed: sum.fixed, total: sum.flagged, household: h.name }) + (sum.fixed === sum.flagged && record.outcome !== "fixed" ? ". " + APP.nothingLeft : ""));
+    setTextSafe("#household-progress", fill(APP.householdProgress, { fixed: sum.fixed, total: sum.flagged, household: h.name }) + (homeFinished && record.outcome !== "fixed" ? ". " + APP.nothingLeft : "")
+      + (record.outcome !== "fixed" && stillOpen.length ? ". " + count(APP.alsoOpen, stillOpen.length, { name: displayName(stillOpen[0]) }) : ""));
     const bar = $("#household-bar");
     bar.max = sum.flagged;
     bar.value = sum.fixed;
@@ -1257,13 +1266,6 @@ if (page === "done") {
     setTextSafe("#record-title", fill(APP.recordTitle, { household: h.name }));
     $("#record-list").replaceChildren(...lines.map((x) => el("li", {}, deviceTag(x.device, devicesState[x.device.id]), linesOf(x.line))));
     copyOnClick("#record-copy", "#record-copied", $("#record-list"), () => [fill(APP.recordFirst, { household: h.name })].concat(lines.map((x) => x.line)).join("\n"), APP.copyRecordDone, APP.copyRecordFailed);
-    // On a phone, what is left and the way on matter first: the full record is one press away
-    if (PHONE) {
-      const fold = el("details", { class: "details-plain", id: "record-details" }, el("summary", {}, APP.recordShow));
-      $("#record-list").before(fold);
-      fold.append($("#record-list"));
-      $("#record-copy").addEventListener("click", () => { fold.open = true; }, true);
-    }
     $("#back-network").href = "network.html?h=" + h.id;
     if (isOpen(d, record)) {                            // not finished: the way back to the steps comes first
       const back = $("#back-steps");
@@ -1303,6 +1305,11 @@ if (page === "done") {
     $("#main-action").append(wayOn);
     if (record.outcome === "blocked") $("#main-action").append($("#back-steps"));   // the second thing to do, next to the first
     if (record.outcome === "blocked") { $("#ask-text").after($("#main-action")); $("#main-action").after($("#ask-copied")); }
+    // Another device can be fixed while this one waits: its button stays in the panel too, not at the end of the page (I-114)
+    if (nextDevice && isOpen(d, record)) {
+      if (record.outcome === "blocked") panel.append(el("div", { class: "actions", id: "next-action" }, $("#next-device")));
+      else $("#main-action").append($("#next-device"));
+    }
     $("#main-action").hidden = false;
     $("#done-title").focus();               // screen readers announce the result
   }

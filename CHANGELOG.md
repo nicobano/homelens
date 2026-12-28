@@ -2,6 +2,24 @@
 
 Format (from Week 3): **Observed → Evidence → Severity → Change → Linked to → Next test**.
 
+## v2.1 · eight faults from a review of v2.0 (28 Dec 2026)
+**Where the evidence comes from:** a review of v2.0, repeated on the page and measured by a script. No participants took part, and no participant has tried v2.1 yet. Severities are proposals for the author to confirm. Log: `docs/iteration/v2.1-check-log.md`.
+
+| Observed in v2.0 | Severity | Change in v2.1 | Linked to | Test |
+|---|---|---|---|---|
+| On a phone, "Save my answer" was below the window after the last tick, and "Your ticks are saved" read as the end (I-113) | 3 | The save bar comes into view with the last tick. "Ticks are kept in this browser. Save your answer to finish." | HL-03 | T-167 |
+| After "I can't" or "later", the button for the next device was the last one, and the other open device was not named near the heading (I-114) | 2 | The button is in the result panel, and the line under the heading names the other device | HL-04 | T-168 |
+| The help message did not say who it was for (I-115) | 2 | Its first line does, for example "To Brightline support:" | HL-09 | T-169 |
+| After copying the message, nothing led back to the steps (I-116) | 2 | "Has the person answered?" after copying and on the device list, where the card opens the steps. Nothing is sent or tracked | HL-09 | T-170 |
+| The result had a green tick and a green bar while another device was open (I-117) | 2 | Green only when no required step is left in the home | HL-04 | T-171 |
+| On a phone, what is done and what is left was folded (I-118) | 2 | Always shown | HL-04 | T-166 |
+| On a laptop, the camera page was 2,140 px long (I-119) | 1 | The words and the optional question start closed: 1,538 px | HL-02 | T-172 |
+| `HANDOVER.md`, `README.md` and `docs/specs/REVIEW.md` had blank or old lines (I-120) | 1 | Updated. They claim no user test | HL-05 | read by hand |
+
+- **The price:** with the record open, the phone result is longer again: 1,703 px instead of 1,492 (camera done), and 2,553 instead of 2,189 (speaker, help needed).
+- **What did not change:** the journey, what counts as finished and the place of the start button.
+- **Tests:** 172 (T-167 to T-172 are new; T-138 and T-166 expect the new page).
+
 ## v2.0 · shorter pages on a phone (28 Dec 2026)
 **Where the evidence comes from:** page heights measured by a script at 390 px, after a review called the phone pages long. No participants took part, and no participant has tried v2.0 yet. The severity is a proposal for the author to confirm. Log: `docs/iteration/v2.0-check-log.md`.
 

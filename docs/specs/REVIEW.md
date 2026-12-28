@@ -1,4 +1,15 @@
-> **History: this reviews v1.0.** The `/tmp/...` evidence paths no longer exist. For v1.2 see `CHANGELOG.md` and `docs/iteration/v1.2-check-log.md`.
+> **History: this reviews v1.0 of 21 December 2026 and is kept as it was.** The `/tmp/...` evidence paths no longer exist. For later versions see `CHANGELOG.md` and `docs/iteration/`.
+>
+> What has changed since, up to v2.1:
+>
+> | Open in this review | Now |
+> |---|---|
+> | Wording marked `// PLACEHOLDER` in `data.js` | Reworded in later versions. It is marked "Draft wording", because this repository holds no record of a user test of it |
+> | Not deployed | Live since 27 December 2026: https://nicobano.github.io/homelens/ |
+> | No screen-reader pass | The author reports that it works on an iPhone and a Mac, in Safari and Brave (27 December). There is no step-by-step record |
+> | Lighthouse not recorded | Accessibility 100 on six pages, run by a script on a local copy of v2.1 |
+> | A result in the link could show a false confirmation | Ignored when storage works (ADR-004) |
+> | `TODO`s in `HANDOVER.md` | Replaced. The stranger test is still not on record |
 
 # HomeLens v1.0 · Review
 
@@ -85,10 +96,10 @@ After the fixes: 39/39 tests still pass, and no test was changed.
 | F-24 filter (Could) not built | None | Documented; build only if testing shows long lists are a problem |
 | The test runner cannot run from `file://` | None | Browser security; `tests.html` says so. Use Live Preview or Pages |
 
-## What the author must still do
+## What the author had to do after v1.0
 
 1. **Replace the placeholder wording** in `data.js` (explanations, teach-back questions/options/why/hint, fix steps) with
-   wording based on his real interviews (P1–P5). Fill the `TODO`s in `HANDOVER.md` (problem evidence, deferred issue,
+   wording based on the author's real interviews (P1–P5). Fill the `TODO`s in `HANDOVER.md` (problem evidence, deferred issue,
    persevere/pivot, stranger test).
 2. **Run usability round 1**, make the v1.1 change from real evidence, and log it in `CHANGELOG.md` using the Observed →
    Evidence → Severity → Change → Linked to → Next test format. Bump `APP.version` to "1.1" so screenshots are dated.
