@@ -21,8 +21,8 @@ const openQuestion = (page) =>
     if (fold) fold.open = true;
   });
 
-// The optional name and the second step are folded since the last v1.6 build
+// The optional name and the second step are folded since the last v1.6 build; since v2.0 the name is inside a second fold
 const openFolds = (page) =>
-  page.evaluate(() => document.querySelectorAll("#name-extra, #also-group:not([hidden])").forEach((x) => (x.open = true)));
+  page.evaluate(() => document.querySelectorAll("#more-fold, #name-extra, #also-group:not([hidden])").forEach((x) => (x.open = true)));
 
 module.exports = { chromium, B, launch, openQuestion, openFolds };

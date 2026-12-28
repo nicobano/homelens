@@ -18,14 +18,14 @@ Traffic, detection and the AI explanation are simulated with sample data.
 |---|---|
 | Live site | https://nicobano.github.io/homelens/ |
 | Repository | https://github.com/nicobano/homelens |
-| Latest version | v1.9, see `CHANGELOG.md` |
+| Latest version | v2.0, see `CHANGELOG.md` |
 | Acceptance tests | `tests.html` (open from the live site or Live Preview) |
 
 ## 3. How to run, test and publish it
 
 1. Download or clone the repository.
 2. Open the folder in VS Code; start Live Preview (or double-click `index.html`).
-3. Run the tests: open `tests.html` from Live Preview and press **Run all tests**. Expected: 161 passed, 0 failed. For the longer browser checks, see `checks/README.md`.
+3. Run the tests: open `tests.html` from Live Preview and press **Run all tests**. Expected: 166 passed, 0 failed. For the longer browser checks, see `checks/README.md`.
 4. To publish a change: push or upload the changed files; GitHub Pages updates in about a minute.
 5. Before each tester: use **Reset the demo** in the footer.
 6. To change wording or sample devices: edit `data.js` only. Tests read their expected values from it.
@@ -55,14 +55,14 @@ Traffic, detection and the AI explanation are simulated with sample data.
 | Pages are drawn by JavaScript; without it only a message appears | 1 | `<noscript>` message | Accepted |
 | Explanations and check questions have not been tried with users | 3 | Marked "Draft wording" in `data.js` | Now: rewrite from interviews and round-1 tests |
 | No dark mode | 1 | Browser light mode | Later (DESIGN_SPEC §2.2) |
-| Screen reader: the author reports that it works on an iPhone and a Mac, in Safari and Brave (27 December 2026); no step-by-step record yet. Scripts on v1.9: axe-core 4, 0 violations on 28 page states at five widths; Lighthouse accessibility 100 on six pages | Unknown | Checklist in README | Now: write down what was heard on each page |
+| Screen reader: the author reports that it works on an iPhone and a Mac, in Safari and Brave (27 December 2026); no step-by-step record yet. Scripts on v2.0: axe-core 4, 0 violations on 28 page states at five widths; Lighthouse accessibility 100 on six pages | Unknown | Checklist in README | Now: write down what was heard on each page |
 
 ## 6. What comes next
 
-- **v1.1 and v1.9 are the before/after pair.** Run the cases that v1.1 did not pass again on v1.9 and record both runs. v1.2 to v1.6 followed reviews and scripted checks, not user tests. v1.7 changes the heading of the result only; its effect has not been confirmed with users. v1.8 adds two optional steps from the NCSC pages. v1.9 fixes four small faults from a review; no participant has tried it yet.
+- **v1.1 and v2.0 are the before/after pair.** Run the cases that v1.1 did not pass again on v2.0 and record both runs. v1.2 to v1.6 followed reviews and scripted checks, not user tests. v1.7 changes the heading of the result only; its effect has not been confirmed with users. v1.8 adds two optional steps from the NCSC pages. v1.9 fixes four small faults from a review. v2.0 makes the pages shorter on a phone. No participant has tried v1.9 or v2.0 yet.
 - The look is defined in `DESIGN.md`; `docs/specs/DESIGN_SPEC.md` is kept as the v1.0 history.
 
-**Now:** test v1.9 with people who have not seen HomeLens.
+**Now:** test v2.0 with people who have not seen HomeLens.
 **Next:** explanations in users' own words; a reminder in the user's own calendar.
 **Later:** PWA alerts; metadata-only real checks after a privacy impact assessment; dark mode; filter on the device list (F-24)
 

@@ -371,6 +371,16 @@ function riskMeter(risk) {
   return el("span", { class: "meter meter-" + String(risk).toLowerCase(), "aria-hidden": "true" }, el("i"), el("i"), el("i"));
 }
 function setTextSafe(sel, text) { const n = $(sel); if (n) n.textContent = text; }
+// A phone is a screen with one column. There, sections that nobody needs for the next step share one closed fold (v2.0)
+const PHONE = !window.matchMedia("(min-width: 48rem)").matches;
+function foldTogether(id, title, nodes) {
+  const fold = el("details", { class: "details-plain group-fold", id }, el("summary", {}, title));
+  fold.append(...nodes);
+  return fold;
+}
+function openFolds(node) {
+  for (let fold = node.closest("details"); fold; fold = fold.parentElement.closest("details")) fold.open = true;
+}
 function setTitle(text) { document.title = text + " · " + APP.serviceName; }
 function doneBusy(node) { if (node) node.removeAttribute("aria-busy"); }
 
@@ -446,8 +456,7 @@ function showErrors(form, errors) {
   errors.forEach((e) => {
     list.appendChild(el("li", {}, el("a", { href: "#" + (e.focus || e.field), "data-field": e.field }, e.text)));
     const field = document.getElementById(e.field);
-    const fold = field.closest("details");           // a message must not stay inside a closed fold
-    if (fold) fold.open = true;
+    openFolds(field);                                // a message must not stay inside a closed fold
     const group = field.closest(".field") || field;
     group.classList.add("field-error");
     const msgId = e.field + "-error";
@@ -520,9 +529,22 @@ const glossary = $("#glossary");
 if (glossary) {
   const dl = el("dl", { class: "glossary" });
   APP.glossary.forEach((g) => dl.append(el("dt", {}, g.term), el("dd", {}, g.def)));
-  // Folded where it would only make a phone page longer; open where there is room beside or below the text
-  glossary.replaceChildren(el("details", { class: "details-plain" }, el("summary", {}, el("h2", {}, APP.glossaryTitle)), dl));
-  glossary.firstChild.open = matchMedia("(min-width: 48rem)").matches;
+  glossary.replaceChildren(el("details", { class: "details-plain", open: true }, el("summary", {}, el("h2", {}, APP.glossaryTitle)), dl));
+}
+// On a phone, help and the words share one closed fold. The Help link opens it
+const help = $("#help");
+if (help && PHONE) {
+  const title = $("#help-title");
+  const rest = [...help.children].filter((n) => n !== title);
+  if (glossary) {
+    title.querySelector("[data-text]").textContent = APP.helpFold;
+    rest.push(el("h3", {}, APP.glossaryTitle), glossary.querySelector("dl"));
+    glossary.remove();
+  }
+  help.replaceChildren(foldTogether("help-fold", title, rest));
+  const openHelp = () => { help.querySelector("details").open = true; };
+  document.querySelectorAll('a[href="#help"]').forEach((a) => a.addEventListener("click", openHelp));
+  if (location.hash === "#help") { openHelp(); help.scrollIntoView(); }
 }
 
 // The progress line shows where the user is; Act is ticked only when every step is
@@ -598,23 +620,25 @@ if (page === "start") {
     about.replaceChildren(
       el("summary", {}, APP.aboutDemoTitle),
       el("div", { class: "details-body" }, cols, el("p", {}, el("a", { href: "privacy.html" }, "Privacy: how HomeLens uses data"))));
-    if (location.hash === "#about-demo") { about.open = true; about.scrollIntoView(); }
   }
   const how = $("#how-it-works");
   if (how) {
     // Folded on a phone, where it stood below everything the user has to do
-    how.replaceChildren(el("details", { class: "details-plain", open: window.matchMedia("(min-width: 48rem)").matches }, el("summary", {}, el("h2", {}, APP.howItWorksTitle)),
+    how.replaceChildren(el("details", { class: "details-plain", open: !PHONE }, el("summary", {}, el("h2", {}, APP.howItWorksTitle)),
       el("ol", { class: "how" }, APP.howItWorks.map((s, i) => el("li", {},
         el("span", { class: "how-num", "aria-hidden": "true" }, String(i + 1)),
         el("span", {}, el("strong", {}, s.label), el("span", { class: "hint block" }, s.text)))))));
   }
+
+  if (PHONE) $("#start-form").after(foldTogether("demo-fold", APP.demoFold, [about, how, $("#demo-controls")]));
+  if (location.hash === "#about-demo") { about.open = true; openFolds(about); about.scrollIntoView(); }
 
   // Demo controls: make the next check fail (F-03)
   const toggle = $("#simulate-error");
   const toggleHint = $("#simulate-error-hint");
   if (wantsSimulatedError(location.search)) {
     toggle.checked = true;
-    $("#demo-controls").open = true;
+    openFolds(toggle);
   }
 
   const form = $("#start-form");
@@ -787,8 +811,8 @@ if (page === "network") {
     if (again) { again.href = "index.html?h=" + encodeURIComponent(h.id) + "&autostart=1"; again.hidden = false; }
 
     const rules = $("#risk-rules");
-    if (rules) rules.replaceChildren(el("h2", {}, APP.riskRulesTitle),
-      el("dl", { class: "glossary" }, APP.riskRules.map((r) => [el("dt", {}, riskTag(r.level)), el("dd", {}, r.text)])));
+    if (rules) rules.replaceChildren(el("details", { class: "details-plain", open: !PHONE }, el("summary", {}, el("h2", {}, APP.riskRulesTitle)),
+      el("dl", { class: "glossary" }, APP.riskRules.map((r) => [el("dt", {}, riskTag(r.level)), el("dd", {}, r.text)]))));
   }
 }
 
@@ -816,7 +840,7 @@ if (page === "device") {
     const seen = $("#seen");
     doneBusy(seen);
     // Closed on a phone, so the fix is not a long scroll away; open where there is room beside the explanation
-    seen.replaceChildren(el("details", { id: "seen-details", open: window.matchMedia("(min-width: 48rem)").matches },
+    seen.replaceChildren(el("details", { id: "seen-details", open: !PHONE },
       el("summary", {}, el("h2", { id: "seen-title" }, APP.seenTitle), " ", el("span", { class: "tag tag-sim" }, APP.sampleBadge)),
       el("p", { class: "lead-sm", id: "seen-summary" }, (st === "fixed" ? APP.seenBefore + " " : "") + fill(APP.seenSummary, { n: d.seen.length, risk: d.risk })),
       el("div", { class: "table-wrap" },
@@ -879,7 +903,7 @@ function renderTeachBack(d) {
     el("div", { class: "actions" }, el("button", { class: "button button-secondary", type: "submit" }, APP.teachBackButton)),
     el("div", { id: "teachback-result", role: "status", "aria-live": "polite", tabindex: "-1" }));
   // Closed on a phone, like the evidence: it is optional, and the fix comes first (I-86)
-  const box = el("details", { id: "teachback-details", open: window.matchMedia("(min-width: 48rem)").matches },
+  const box = el("details", { id: "teachback-details", open: !PHONE },
     el("summary", {}, el("h2", { id: "teachback-title" }, APP.teachBackTitle)),
     el("p", { class: "hint", id: "teachback-intro" }, APP.teachBackIntro),
     form);
@@ -947,7 +971,6 @@ if (page === "fix") {
     setTitle("Fix: " + displayName(d));
     $("#back").href = "device.html?id=" + d.id;
     setTextSafe("#back-text", "Back to " + displayName(d));
-    $("#cancel").href = "device.html?id=" + d.id;
     setTextSafe("#page-title", "Fix: " + displayName(d));
     setTextSafe("#cause", fill(APP.causeLine, { cause: d.cause }));
     if (d.risk !== "Low") {                         // the risk goes on while the steps are not done (I-74)
@@ -1021,6 +1044,10 @@ if (page === "fix") {
       el("ul", {}, used.map((k) => el("li", {}, el("a", { href: APP.adviceSources[k].url, target: "_blank", rel: "noopener noreferrer" },
         APP.adviceSources[k].label + " " + APP.adviceNewTab)))));
     advice.hidden = !used.length;
+    if (PHONE) {                                     // what is optional waits in one fold, after the answer
+      form.querySelector(".action-bar").before(foldTogether("more-fold", APP.moreFold, [extra, advice, $("#name-extra")]));
+      extra.open = true;                             // one press is enough to read the tips
+    }
 
     const outcomes = $("#outcomes");
     APP.outcomes.forEach((o) => outcomes.appendChild(choice("radio", "outcome", "outcome-" + o.value, o.value,
@@ -1100,7 +1127,7 @@ if (page === "fix") {
       const show = next ? next.querySelector(".choice:not([hidden])") : outcomes.querySelector("input:checked").closest(".choice");
       show.scrollIntoView({ block: "nearest" });     // the button bar has just appeared: the answer must not end up behind it
     }));
-    if (prev.name) { $("#device-name").value = prev.name; $("#name-extra").open = true; }
+    if (prev.name) { $("#device-name").value = prev.name; openFolds($("#device-name")); }
     const syncOutcomes = trackChecked(outcomes);
     // After Back, the browser can restore ticks once the page has loaded: count them again
     window.addEventListener("pageshow", () => { countSteps(); syncSteps(); syncOutcomes(); showQuestions(); });
@@ -1229,8 +1256,8 @@ if (page === "done") {
     setTextSafe("#record-title", fill(APP.recordTitle, { household: h.name }));
     $("#record-list").replaceChildren(...lines.map((x) => el("li", {}, deviceTag(x.device, devicesState[x.device.id]), linesOf(x.line))));
     copyOnClick("#record-copy", "#record-copied", $("#record-list"), () => [fill(APP.recordFirst, { household: h.name })].concat(lines.map((x) => x.line)).join("\n"), APP.copyRecordDone, APP.copyRecordFailed);
-    // On a phone, after "I can't", the message is what matters: the full record is one press away
-    if (record.outcome === "blocked" && !window.matchMedia("(min-width: 48rem)").matches) {
+    // On a phone, what is left and the way on matter first: the full record is one press away
+    if (PHONE) {
       const fold = el("details", { class: "details-plain", id: "record-details" }, el("summary", {}, APP.recordShow));
       $("#record-list").before(fold);
       fold.append($("#record-list"));

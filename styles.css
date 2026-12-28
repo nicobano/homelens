@@ -587,3 +587,43 @@ html:has(.action-bar) { scroll-padding-bottom: 6rem; }   /* keyboard focus is ne
 /* 27 December: the icon of a title on the privacy page stands level with its first line (I-102) */
 body[data-page="privacy"] .main .card > h2 { display: flex; align-items: flex-start; gap: var(--space-2); }
 body[data-page="privacy"] .main .card > h2 .icon { margin-top: calc((1em * var(--lh-tight) - var(--icon)) / 2); }
+
+/* v2.0: shorter pages on a phone (I-112) ------------------------------------------------------------ */
+.group-fold > :not(summary) { margin-left: var(--space-3); }
+.group-fold > summary h2 { display: inline-flex; margin: 0; }
+#risk-rules summary h2, #how-it-works summary h2 { display: inline; margin: 0; }
+@media (max-width: 47.99rem) {
+  /* Name and company on one line; the "sample data" stamp shares the line of the menu */
+  .site-header .inner { gap: 0 var(--space-3); padding-top: var(--space-1); }
+  .brand { display: contents; }
+  .logo, .logo svg { width: 28px; height: 28px; }
+  .logo { flex-basis: 28px; }
+  .brand-text { flex: 1 1 calc(100% - 28px - var(--space-3)); flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); }
+  .site-nav { width: auto; flex: 1 1 auto; gap: 0 var(--space-4); }
+  .pill-sample { order: 3; letter-spacing: 0; }
+  .page { padding-top: var(--space-4); padding-bottom: var(--space-2); }
+  .progress { margin-bottom: var(--space-3); }
+  .aside { margin-top: var(--space-4); }
+  .aside .card { padding: 0; margin-bottom: 0; border-top: 1px solid var(--border-strong); }
+  .aside .card h2 { margin: 0; }
+  .aside .card h3 { margin-top: var(--space-4); }
+  .aside .card .details-plain { margin: 0; }
+  .aside .card details[open] { padding-bottom: var(--space-4); }
+  /* The footer keeps the simulation notice, the version and the links. The privacy page says the rest */
+  .site-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); padding-top: var(--space-3); padding-bottom: var(--space-3); }
+  .site-footer p { margin: 0; }
+  .site-footer .footer-notice { flex: 1 1 100%; }
+  .footer-more { display: none; }
+  .footer-links { gap: 0 var(--space-4); }
+  .panel-done, .record { margin-bottom: var(--space-3); }
+  .result > :last-child, .record > :last-child { margin-bottom: 0; }
+  .after h2 { margin-top: var(--space-4); margin-bottom: var(--space-2); }
+  .after ul { margin-bottom: var(--space-3); }
+  /* The hint of an answer shows once it is chosen. A screen reader always reads it, because it stays in the label */
+  #outcomes .choice:not(.is-checked) .hint { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 22.99rem) {
+  .brand-text { flex: 1 1 0; flex-direction: column; align-items: flex-start; }
+  .pill-sample { order: 0; }
+  .site-nav { flex: 1 1 100%; }
+}

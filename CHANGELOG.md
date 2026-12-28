@@ -2,6 +2,27 @@
 
 Format (from Week 3): **Observed → Evidence → Severity → Change → Linked to → Next test**.
 
+## v2.0 · shorter pages on a phone (28 Dec 2026)
+**Where the evidence comes from:** page heights measured by a script at 390 px, after a review called the phone pages long. No participants took part, and no participant has tried v2.0 yet. The severity is a proposal for the author to confirm. Log: `docs/iteration/v2.0-check-log.md`.
+
+| Observed in v1.9 | Severity | Change in v2.0 | Linked to | Test |
+|---|---|---|---|---|
+| Phone pages were long: 1,836 to 2,245 px on the main path at 390 px. Help, words and footer took about 600 px of that (I-112) | 2 | Parts that the next step does not need are in closed folds. The header and the footer are shorter | HL-05 | T-162 to T-166 |
+
+| Page at 390 px | v1.9 | v2.0 |
+|---|---|---|
+| Start | 1,877 | 1,339 |
+| Device list | 1,836 | 1,193 |
+| Device (camera) | 1,891 | 1,429 |
+| Fix (camera) | 2,245 | 1,487 |
+| Result (camera done) | 2,110 | 1,492 |
+
+- **On a phone only:** one fold for help and words, one for the demo parts of the start page, one for the optional parts of the fix page. The risk levels and the record are folded too. The hint of an answer shows once it is chosen.
+- **At every width:** the second link back to the device, at the bottom of the fix page, is gone. The one at the top stays.
+- **What did not change:** the journey, the rules, the words of the results and the place of the start button.
+- **The price:** help, tips and the record now need one more press on a phone.
+- **Tests:** 166 (T-162 to T-166 are new; T-109 and the test of the way back look for the new places).
+
 ## v1.9 · four small faults from a review of v1.8 (28 Dec 2026)
 **Where the evidence comes from:** a review of v1.8, repeated on the page. No participants took part, and no participant has tried v1.9 yet. Severities are proposals for the author to confirm. Log: `docs/iteration/v1.9-check-log.md`.
 

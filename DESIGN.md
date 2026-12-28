@@ -1,4 +1,4 @@
-# HomeLens · design system (v1.9, "home condition report")
+# HomeLens · design system (v2.0, "home condition report")
 
 Redesign of v1.0. Tokens live in `styles.css` §1.
 
@@ -53,3 +53,10 @@ No inline styles (CSP), every test hook id, status never by colour alone, 48 px 
 - Yellow panels and dashed borders mark what is simulated. The focus ring is also yellow, but always with a dark outline.
 - Green panels appear only when every step is ticked or nothing was flagged. Green is also the brand colour of buttons and links, so status always has words and an icon.
 - "Which step can you not do?" and "What is stopping you?" are indented under the answer that opens them.
+
+## v2.0 amendments
+- Below 48rem, parts that the next step does not need share one closed fold (`.group-fold`): help and words, the demo parts, and the optional parts of the fix page. The start button keeps its place.
+- The name and the company share one line on a phone. Below 23rem the "sample data" stamp moves up beside them.
+- On a phone the hint of an answer shows once the answer is chosen. It stays in the label, so a screen reader always reads it.
+- The phone footer keeps the simulation notice, the version and the links.
+- Each fold is at least 48 px high.

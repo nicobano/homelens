@@ -12,7 +12,7 @@ const APP = {
   serviceName: "HomeLens",
   orgName: "Brightline Broadband",   // fictional organisation
   refPrefix: "HL",
-  version: "1.9",                     // shown in the footer (F-26)
+  version: "2.0",                     // shown in the footer (F-26)
   orgByline: "by Brightline Broadband",
   sampleBadge: "Sample data",
 
@@ -206,6 +206,10 @@ const APP = {
   howTo: "How to do step {n}",
   draftKept: "Your last answer is here, but it is not saved yet. Press \"Save my answer\".",
   extraStepsTitle: "Also worth doing (optional)",
+  // Folds that a phone gets in place of separate sections (v2.0)
+  helpFold: "Help and words we use",
+  moreFold: "More (optional): tips, sources, name",
+  demoFold: "About this demo and its controls",
   outcomeQuestion: "How did it go?",
   outcomes: [
     { value: "fixed",    label: "I've done the steps" },
@@ -269,7 +273,6 @@ const APP = {
     camera: { label: "NCSC: Smart security cameras, using them safely in your home", url: "https://www.ncsc.gov.uk/guidance/smart-security-cameras-using-them-safely-in-your-home" }
   },
   saveButton: "Save my answer",
-  backButton: "Back to the device",
   errorChooseOutcome: "Choose how it went",
   errorStepsMissing: { one: "Tick step {list} if you have done it, or choose “I can't do one of the steps”", many: "Tick steps {list} if you have done them, or choose “I can't do one of the steps”" },
   errorNameCharacters: "Device name cannot include: {bad}",

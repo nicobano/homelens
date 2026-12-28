@@ -125,7 +125,7 @@ const { B, launch, openQuestion, openFolds } = require("./lib.js");
   });
   await T("NT-08", async (p) => {
     await go(p, "index.html?simulate=error");
-    if (!(await p.isChecked("#simulate-error"))) { await p.evaluate(() => { document.querySelector("#demo-controls").open = true; }); await p.check("#simulate-error"); }
+    if (!(await p.isChecked("#simulate-error"))) { await p.evaluate(() => { document.querySelectorAll("#demo-fold, #demo-controls").forEach((x) => (x.open = true)); }); await p.check("#simulate-error"); }
     await p.check("input[value=h1]");
     await p.click("#start-form button[type=submit]");
     await p.waitForSelector("#scan-error:visible", { timeout: 15000 });
@@ -133,7 +133,7 @@ const { B, launch, openQuestion, openFolds } = require("./lib.js");
     await go(p, "network.html?h=h1");
     const typed = await text(p);
     await go(p, "index.html");
-    if (await p.isChecked("#simulate-error").catch(() => false)) { await p.evaluate(() => { document.querySelector("#demo-controls").open = true; }); await p.uncheck("#simulate-error"); }
+    if (await p.isChecked("#simulate-error").catch(() => false)) { await p.evaluate(() => { document.querySelectorAll("#demo-fold, #demo-controls").forEach((x) => (x.open = true)); }); await p.uncheck("#simulate-error"); }
     await p.check("input[value=h1]");
     await p.click("#start-form button[type=submit]");
     await p.waitForURL(/network/, { timeout: 15000 });

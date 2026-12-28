@@ -13,6 +13,11 @@ const CLEAN = HOUSEHOLDS.find((h) => !h.devices.some((d) => d.state === "attenti
 const FLAGGED = H1.devices.filter((d) => d.state === "attention");
 const attention = (n) => (n === 1 ? APP.attentionCount.one : APP.attentionCount.many).replace("{n}", n).replace("{total}", H1.devices.length);
 const CAM = FLAGGED[0];
+// Inside a closed fold, however deep, a part cannot be seen
+const shown = (app, sel) => {
+  for (let d = app.find(sel).parentElement.closest("details"); d; d = d.parentElement.closest("details")) if (!d.open) return false;
+  return true;
+};
 const tickRequired = async (app, device) => {
   for (const s of device.steps.filter((x) => x.required)) await app.choose("#step-" + s.id);
 };
@@ -110,9 +115,9 @@ test("Confirm: my device list remembers what I did", async (app) => {
   expect(app.all("#still-open .tag-fixed").length).toBe(0);          // never under "Needs attention"
 });
 
-test("Way out: 'Back to the device' changes no answer", async (app) => {
+test("Way out: the back link on the fix page changes no answer", async (app) => {
   await app.open("fix.html?id=" + CAM.id);
-  await app.click("#cancel");
+  await app.click("#back");
   expect(app.page()).toBe("device.html");
   await app.open("network.html?h=" + H1.id);
   expect(app.all("#flagged .tag-attention").length).toBe(FLAGGED.length);
@@ -1117,7 +1122,7 @@ test("T-107 Find: the start page offers every household with unfinished work", a
 
 test("T-109 Act: extra tips are folded, and the save button stays in view only when there is an answer to save", async (app) => {
   await app.open("fix.html?id=" + CAM.id);
-  expect(app.find("#extra").open || app.find("#advice").open).toBe(false);
+  expect(shown(app, "#extra-steps") || shown(app, "#advice ul")).toBe(false);
   expect(app.text("#extra summary")).toContain("optional");
   const bar = () => app.find("#fix-form").classList.contains("has-answer");
   expect(bar()).toBe(false);
@@ -1608,4 +1613,59 @@ test("T-161 Confirm: the heading says that the home is finished only when every 
   await saveFix(app, TV, "fixed");
   expect(app.text("#done-title")).toBe("Living room TV done. No required step is left in Flat share.");
   expect(app.doc.title).toContain("No required step is left in Flat share");
+});
+
+// --- v2.0: shorter pages on a phone. The test frame is 390 px wide ------------
+test("T-162 On a phone, help and the words share one closed fold, and the Help link opens it", async (app) => {
+  for (const url of ["index.html", "network.html?h=h1", "device.html?id=cam1", "fix.html?id=cam1", "privacy.html"]) {
+    await app.open(url);
+    expect(shown(app, "#help-fold p")).toBe(false);
+    await app.click(".site-nav a[href='#help']");
+    expect(shown(app, "#help-fold p")).toBe(true);
+  }
+  await app.open("fix.html?id=" + CAM.id);
+  expect(app.text("#help-fold summary")).toBe(APP.helpFold);
+  expect(app.all("#help-fold dt").length > 0).toBe(true);
+});
+
+test("T-163 Act: on a phone, tips, sources and the name share one closed fold, and a mistake in the name opens it", async (app) => {
+  await app.open("fix.html?id=" + CAM.id);
+  ["#extra-steps", "#advice ul", "#device-name"].forEach((sel) => expect(shown(app, sel)).toBe(false));
+  app.find("#more-fold").open = true;
+  expect(shown(app, "#extra-steps")).toBe(true);                      // one press is enough for the tips
+  app.find("#more-fold").open = false;
+  app.find("#device-name").value = "<b>";
+  await app.click("button[type=submit]");
+  expect(shown(app, "#device-name")).toBe(true);
+});
+
+test("T-164 Act: on a phone the hint of an answer shows once it is chosen, and stays in its label", async (app) => {
+  await app.open("fix.html?id=" + CAM.id);
+  const hint = () => app.find("label[for=outcome-blocked] .hint");
+  expect(hint().getBoundingClientRect().height <= 1).toBe(true);
+  expect(hint().textContent.length > 20).toBe(true);
+  expect(app.doc.defaultView.getComputedStyle(hint()).display === "none").toBe(false);   // a screen reader can still read it
+  await pick(app, "#outcome-blocked");
+  expect(hint().getBoundingClientRect().height > 15).toBe(true);
+});
+
+test("T-165 Entry: on a phone the demo parts share one closed fold after the start button", async (app) => {
+  await app.open("index.html");
+  ["#about-demo", "#how-it-works", "#simulate-error"].forEach((sel) => expect(shown(app, sel)).toBe(false));
+  const button = app.find("#start-form button[type=submit]");
+  expect(Boolean(button.compareDocumentPosition(app.find("#demo-fold")) & 4)).toBe(true);
+  await app.open("index.html?simulate=error");
+  expect(shown(app, "#simulate-error")).toBe(true);
+  await app.open("privacy.html");
+  await app.open("index.html#about-demo");
+  expect(shown(app, "#about-demo") && app.find("#about-demo").open).toBe(true);
+});
+
+test("T-166 Confirm: on a phone the record is one press away, and its lines are all there", async (app) => {
+  await saveFix(app, CAM, "fixed");
+  expect(shown(app, "#record-list")).toBe(false);
+  expect(app.text("#record-details summary")).toBe(APP.recordShow);
+  expect(app.all("#record-list > li").length).toBe(FLAGGED.length);
+  await app.click("#record-copy");
+  expect(shown(app, "#record-list")).toBe(true);
 });
