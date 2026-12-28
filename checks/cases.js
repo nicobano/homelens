@@ -220,7 +220,7 @@ const out = [];
         const m = await t(p, "#ask-text"),
           next = await t(p, "#recheck");
         const has = Object.keys(SHORT).filter((k) => m.includes(SHORT[k]));
-        const who = step === "s2" && r !== "person" ? /broadband provider/ : r === "person" ? /Send that person/ : /maker/;
+        const who = step === "s2" && r !== "person" ? /broadband provider/ : r === "person" ? (step === "s2" ? /Send that person|to whoever looks after the router/ : /Send that person|to the person who has the app/) : /maker/;
         // The message holds the blocked step and nothing that the helper cannot do. Whoever has the speaker's app can do s1 and s3
         const able = r === "person" && step !== "s2" ? ["s1", "s3"] : [step];
         if (!has.includes(step) || has.some((k) => !able.includes(k)) || !who.test(next))

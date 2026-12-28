@@ -123,11 +123,13 @@ function householdSummary(household, devicesState) {
   const expected = flagged.filter((d) => isExpected(d) && !allTicked(d)).length;
   return { total: household.devices.length, flagged: flagged.length, open, fixed, expected };
 }
-// The heading of the result. A finished device does not finish the home, so the heading names what is still open (v1.7)
-function resultTitle(device, record, name, openNames) {
+// The heading of the result. A finished device does not finish the home, so the heading names what is still open (v1.7).
+// "finishedHome" is the household, given only when every flagged device has all its required steps ticked (v1.9)
+function resultTitle(device, record, name, openNames, finishedHome) {
   const titles = APP.doneTitles;
   if (record.outcome === "fixed" && openNames.length === 1) return fill(titles.fixedOneOpen, { name, open: openNames[0] });
   if (record.outcome === "fixed" && openNames.length > 1) return fill(titles.fixedManyOpen, { name, n: openNames.length });
+  if (record.outcome === "fixed" && finishedHome) return fill(titles.fixedAll, { name, household: finishedHome });
   return fill((record.outcome === "blocked" && reasonFor(device, record).title) || titles[record.outcome], { name });
 }
 // The risk rule stated in the portfolio, so levels are not arbitrary
@@ -373,11 +375,11 @@ function setTitle(text) { document.title = text + " · " + APP.serviceName; }
 function doneBusy(node) { if (node) node.removeAttribute("aria-busy"); }
 
 // Copy, or select the words when the browser does not allow copying
-function copyOnClick(button, said, node, words, failed = APP.copyFailed) {
+function copyOnClick(button, said, node, words, done = APP.copyDone, failed = APP.copyFailed) {
   $(button).addEventListener("click", async () => {
     let copied = false;
     try { await navigator.clipboard.writeText(words()); copied = true; } catch (e) { getSelection().selectAllChildren(node); }
-    setTextSafe(said, copied ? APP.copyDone : failed);
+    setTextSafe(said, copied ? done : failed);
   });
 }
 
@@ -984,11 +986,15 @@ if (page === "fix") {
       updateDevice(d.id, Object.assign({ steps: ticked }, stale ? { outcome: null, reason: null, blockedStep: null, alsoBlocked: [] } : {}));
       const picked = form.querySelector("input[name=outcome]:checked");
       const note = $("#answer-dropped");
-      note.textContent = stale ? APP.answerDropped : "";
+      const cleared = note.textContent === APP.answerCleared && !picked;   // stays until there is an answer
+      note.textContent = stale ? APP.answerDropped : cleared ? APP.answerCleared : "";
       if (ticked.length === req.length) {             // the last tick answers the question too, in sight of the reader (I-51)
         if (!picked || picked.value !== "fixed") note.textContent = APP.answerAuto;
         $("#outcome-fixed").checked = true;
-      } else if (picked && picked.value === "fixed") picked.checked = false;
+      } else if (picked && picked.value === "fixed") {
+        picked.checked = false;
+        if (!stale) note.textContent = APP.answerCleared;   // never take an answer away in silence (I-108)
+      }
       syncOutcomes();
       if (document.getElementById("outcome-group-error")) clearError(form, "outcome-group");
     });
@@ -1080,6 +1086,7 @@ if (page === "fix") {
     req.forEach((s) => { const x = $("#also-" + s.id); if ((shown.alsoBlocked || []).includes(s.id) && !x.closest(".choice").hidden) { x.checked = true; alsoGroup.open = true; } });
     syncAlso();
     [steps, outcomes, stepChoices].forEach((n) => n.addEventListener("change", showQuestions));
+    outcomes.addEventListener("change", () => { const note = $("#answer-dropped"); if (note.textContent === APP.answerCleared) note.textContent = ""; });
     reasons.addEventListener("change", showQuestions);
     [steps, outcomes, stepChoices, reasons, alsoChoices].forEach((n) => n.addEventListener("change", () => {
       const now = (name) => { const x = form.querySelector("input[name=" + name + "]:checked"); return x ? x.value : null; };
@@ -1136,7 +1143,8 @@ if (page === "done") {
     const name = fromUrl ? d.name : displayName(d);
     const devicesState = fromUrl ? Object.assign({}, loadState().devices, { [d.id]: record }) : loadState().devices;
     const stillOpen = sortFlagged(h.devices, devicesState).filter((x) => x.id !== d.id && isOpen(x, devicesState[x.id]));
-    const titleText = resultTitle(d, record, name, stillOpen.map(displayName));
+    const sum = householdSummary(h, devicesState);
+    const titleText = resultTitle(d, record, name, stillOpen.map(displayName), sum.fixed === sum.flagged ? h.name : null);
     setTitle(titleText);
     const panel = $("#result");
     panel.className = PANELS[record.outcome] + " result";
@@ -1207,8 +1215,7 @@ if (page === "done") {
       p.hidden = false;
     }
 
-    const sum = householdSummary(h, devicesState);
-    setTextSafe("#household-progress", fill(APP.householdProgress, { fixed: sum.fixed, total: sum.flagged, household: h.name }) + (sum.fixed === sum.flagged ? ". " + APP.nothingLeft : ""));
+    setTextSafe("#household-progress", fill(APP.householdProgress, { fixed: sum.fixed, total: sum.flagged, household: h.name }) + (sum.fixed === sum.flagged && record.outcome !== "fixed" ? ". " + APP.nothingLeft : ""));
     const bar = $("#household-bar");
     bar.max = sum.flagged;
     bar.value = sum.fixed;
@@ -1221,7 +1228,7 @@ if (page === "done") {
     const lines = homeRecord(h, devicesState);
     setTextSafe("#record-title", fill(APP.recordTitle, { household: h.name }));
     $("#record-list").replaceChildren(...lines.map((x) => el("li", {}, deviceTag(x.device, devicesState[x.device.id]), linesOf(x.line))));
-    copyOnClick("#record-copy", "#record-copied", $("#record-list"), () => [fill(APP.recordFirst, { household: h.name })].concat(lines.map((x) => x.line)).join("\n"), APP.copyRecordFailed);
+    copyOnClick("#record-copy", "#record-copied", $("#record-list"), () => [fill(APP.recordFirst, { household: h.name })].concat(lines.map((x) => x.line)).join("\n"), APP.copyRecordDone, APP.copyRecordFailed);
     // On a phone, after "I can't", the message is what matters: the full record is one press away
     if (record.outcome === "blocked" && !window.matchMedia("(min-width: 48rem)").matches) {
       const fold = el("details", { class: "details-plain", id: "record-details" }, el("summary", {}, APP.recordShow));

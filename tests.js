@@ -519,7 +519,8 @@ test("T-108 Honest: when every step is done, the result and the list say that no
   await saveFix(app, CAM, "fixed");
   expect(app.text("#household-progress").includes(APP.nothingLeft)).toBe(false);
   await saveFix(app, TV, "fixed");
-  expect(app.text("#household-progress")).toContain(APP.nothingLeft);
+  expect(app.text("#done-title")).toContain("No required step is left");     // in the heading since v1.9, once only
+  expect(app.text("#household-progress").includes(APP.nothingLeft)).toBe(false);
   await app.open("network.html?h=" + H1.id);
   expect(app.text("#all-resolved")).toContain("does not prove");
   expect(app.all(".panel-success").length).toBe(0);
@@ -1490,7 +1491,7 @@ test("T-148 Confirm: when copying is blocked, the record is called a record and 
   await saveFix(app, CAM, "fixed");
   await app.click("#record-copy");
   await new Promise((r) => setTimeout(r, 150));
-  expect([APP.copyDone, APP.copyRecordFailed].includes(app.text("#record-copied"))).toBeTrue("Wrong answer after pressing Copy the record");
+  expect([APP.copyRecordDone, APP.copyRecordFailed].includes(app.text("#record-copied"))).toBeTrue("Wrong answer after pressing Copy the record");
   expect(APP.copyRecordFailed).toContain("The record is selected");
   expect(APP.copyFailed).toContain("The message is selected");
 });
@@ -1515,7 +1516,7 @@ test("T-150 Confirm: after one device, the heading and the page title name the o
 test("T-151 Confirm: after the last device, the heading names no other device", async (app) => {
   await saveFix(app, TV, "fixed");
   await saveFix(app, CAM, "fixed");
-  expect(app.text("#done-title")).toBe("Steps done: Hallway camera");
+  expect(app.text("#done-title")).toBe("Hallway camera done. No required step is left in Flat share.");
 });
 
 test("T-152 Confirm: a device left for later is still open in the heading, and only 'fixed' gets the new heading", async (app) => {
@@ -1557,4 +1558,54 @@ test("T-156 Confirm: the new tips do not change what counts as finished", async 
   expect(app.text("#done-title")).toContain("Kitchen speaker done.");
   await app.open("network.html?h=h2");
   expect(app.all("#flagged .tag-attention").length).toBe(1);
+});
+
+// v1.9: four small faults found in a review (I-108 to I-111)
+test("T-157 Act: an answer that is not saved is never cleared in silence", async (app) => {
+  const spk = findDeviceIn("spk2");
+  await app.open("fix.html?id=spk2");
+  await pick(app, "#outcome-fixed");
+  await pick(app, "#step-s1");
+  expect(app.find("#outcome-fixed").checked).toBe(false);
+  expect(app.text("#answer-dropped")).toBe(APP.answerCleared);
+  await pick(app, "#step-s2");                                        // still true, so the note stays
+  expect(app.text("#answer-dropped")).toBe(APP.answerCleared);
+  await pick(app, "#step-" + spk.steps.filter((s) => s.required)[2].id);
+  expect(app.find("#outcome-fixed").checked).toBe(true);
+  expect(app.text("#answer-dropped")).toBe(APP.answerAuto);
+});
+
+test("T-158 Act: the note about a cleared answer goes away with a new answer", async (app) => {
+  await app.open("fix.html?id=" + CAM.id);
+  await pick(app, "#outcome-fixed");
+  await pick(app, "#step-s1");
+  await pick(app, "#outcome-later");
+  expect(app.text("#answer-dropped")).toBe("");
+  expect(app.find("#outcome-later").checked).toBe(true);
+});
+
+test("T-159 Confirm: copying the message says that it is not sent, and copying the record does not", async (app) => {
+  expect(APP.copyDone).toContain("Copied, not sent");
+  expect(APP.copyDone).toContain("the person who can help");
+  expect(APP.copyRecordDone.includes("person who can help")).toBe(false);
+  await chooseBlocked(app, CAM, "person", "s1");
+  await app.click("#ask-copy");
+  await new Promise((r) => setTimeout(r, 150));
+  expect([APP.copyDone, APP.copyFailed].includes(app.text("#ask-copied"))).toBeTrue("Wrong answer after pressing Copy the message");
+});
+
+test("T-160 Confirm: the page says who to send the message to", async (app) => {
+  await chooseBlocked(app, CAM, "person", "s1");
+  expect(app.text("#recheck")).toContain("to the person who has the app or the password");
+  await chooseBlocked(app, findDeviceIn("spk2"), "person", "s2");
+  expect(app.text("#recheck")).toContain("to whoever looks after the router, such as a landlord");
+});
+
+test("T-161 Confirm: the heading says that the home is finished only when every required step is ticked", async (app) => {
+  await saveFix(app, TV, "expected");                                 // Low risk: off the list, but its step is not done
+  await saveFix(app, CAM, "fixed");
+  expect(app.text("#done-title")).toBe("Steps done: Hallway camera");
+  await saveFix(app, TV, "fixed");
+  expect(app.text("#done-title")).toBe("Living room TV done. No required step is left in Flat share.");
+  expect(app.doc.title).toContain("No required step is left in Flat share");
 });

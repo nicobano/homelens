@@ -2,6 +2,19 @@
 
 Format (from Week 3): **Observed → Evidence → Severity → Change → Linked to → Next test**.
 
+## v1.9 · four small faults from a review of v1.8 (28 Dec 2026)
+**Where the evidence comes from:** a review of v1.8, repeated on the page. No participants took part, and no participant has tried v1.9 yet. Severities are proposals for the author to confirm. Log: `docs/iteration/v1.9-check-log.md`.
+
+| Observed in v1.8 | Severity | Change in v1.9 | Linked to | Test |
+|---|---|---|---|---|
+| "I've done the steps" chosen first, then only some steps ticked: the answer was cleared without a word (I-108) | 2 | A note says that it was cleared and why. It stays until there is an answer | HL-03 | T-157, T-158 |
+| After copying the message for a helper, "Copied" could sound like "sent" (I-109) | 2 | "Copied, not sent. Paste it into a message to the person who can help." The record keeps its own words | HL-09 | T-159 |
+| "Send that person the message below" did not say who (I-110) | 2 | "the person who has the app or the password", or "whoever looks after the router, such as a landlord" | HL-09 | T-160 |
+| After the last device, the heading named only that device (I-111) | 1 | "Living room TV done. No required step is left in Flat share.", only when every required step of every flagged device is ticked. The line below no longer repeats it | HL-04 | T-151, T-161 |
+
+- **What counts as finished did not change.**
+- **Tests:** 161 (T-157 to T-161 are new; T-108, T-148 and T-151 expect the new words).
+
 ## v1.8 · two optional steps from the NCSC pages (27 Dec 2026)
 **Where the evidence comes from:** the fix steps compared with the two NCSC pages. No participants took part. Severities are proposals for the author to confirm. Log: `docs/iteration/v1.8-check-log.md`.
 

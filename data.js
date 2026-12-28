@@ -12,7 +12,7 @@ const APP = {
   serviceName: "HomeLens",
   orgName: "Brightline Broadband",   // fictional organisation
   refPrefix: "HL",
-  version: "1.8",                     // shown in the footer (F-26)
+  version: "1.9",                     // shown in the footer (F-26)
   orgByline: "by Brightline Broadband",
   sampleBadge: "Sample data",
 
@@ -118,6 +118,7 @@ const APP = {
   allAnsweredText: "You marked at least one device as expected. HomeLens cannot see what you change on a device, so a risk may still be there.",
   answerAuto: "You ticked every step, so the answer below is now \u201cI've done the steps\u201d. You can change it.",
   answerDropped: "This change does not match your last answer, so that answer was removed. Choose again and save.",
+  answerCleared: "\u201cI've done the steps\u201d was cleared, because a step is not ticked yet. Tick the rest, or choose another answer.",
   answerMissing: "You ticked every step. Open it to save your answer.",
   stepsTicked: "{done} of {total} steps ticked",
   allResolvedText: "You ticked every required step. HomeLens cannot see the devices, so this does not prove that they are safe. If you get another message, start a new check.",
@@ -220,10 +221,10 @@ const APP = {
   // {our} and {my} are the device, {step} is the one step chosen. onRouter replaces next and ask for a step on the router.
   blockedReasons: [
     { value: "person", label: "Someone else has the app or the password", labelOnRouter: "Someone else looks after the router, such as a landlord",
-      next: "Send that person the message below. They may need to be near the device.",
+      next: "Send the message below to the person who has the app or the password. They may need to be near the device.",
       ask: "The HomeLens check from Brightline Broadband says {our} may be unsafe. Could you please {step}? Tell me when it is done, so I can tick it.",
       askMany: "The HomeLens check from Brightline Broadband says {our} may be unsafe. Could you please do these things?\n{list}\nTell me when they are done, so I can tick them.",
-      onRouter: { next: "Send that person the message below. They need the router's password to do this." } },
+      onRouter: { next: "Send the message below to whoever looks after the router, such as a landlord. They need the router's password to do this." } },
     { value: "router", label: "I can't sign in to the router",
       next: "Ask Brightline, your broadband provider. Call the number on your bill and read them the message below. If someone else pays the bill, such as a landlord, ask that person first.",
       ask: "HomeLens found a problem with {my}. I need to {step}, but I cannot sign in. Can you help?" },
@@ -248,7 +249,8 @@ const APP = {
   // The person with the app or the login can do the other steps too, so the message lists them too
   blockedSameHelp: "The message also lists the other steps that need the same person.",
   copyButton: "Copy the message",
-  copyDone: "Copied. You can paste it into a message.",
+  copyDone: "Copied, not sent. Paste it into a message to the person who can help.",
+  copyRecordDone: "Copied. You can paste it into a message.",
   copyFailed: "This browser does not allow copying here. The message is selected, so you can copy it yourself.",
   copyRecordFailed: "This browser does not allow copying here. The record is selected, so you can copy it yourself.",
   askTitle: "Message you can send or read out",
@@ -278,6 +280,7 @@ const APP = {
   // Confirm (done.html)
   doneTitles: {
     fixed: "Steps done: {name}",
+    fixedAll: "{name} done. No required step is left in {household}.",
     fixedOneOpen: "{name} done. {open} still needs attention.",
     fixedManyOpen: "{name} done. {n} devices still need attention.",
     expected: "{name} marked as expected",
