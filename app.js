@@ -630,7 +630,8 @@ if (page === "start") {
         el("span", {}, el("strong", {}, s.label), el("span", { class: "hint block" }, s.text)))))));
   }
 
-  if (PHONE) $("#start-form").after(foldTogether("demo-fold", APP.demoFold, [about, how, $("#demo-controls")]));
+  // Last on the page: the check and its error take the place of the form, above this fold
+  if (PHONE) $("#scan-error").after(foldTogether("demo-fold", APP.demoFold, [about, how, $("#demo-controls")]));
   if (location.hash === "#about-demo") { about.open = true; openFolds(about); about.scrollIntoView(); }
 
   // Demo controls: make the next check fail (F-03)

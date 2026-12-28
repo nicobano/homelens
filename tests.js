@@ -1654,6 +1654,8 @@ test("T-165 Entry: on a phone the demo parts share one closed fold after the sta
   ["#about-demo", "#how-it-works", "#simulate-error"].forEach((sel) => expect(shown(app, sel)).toBe(false));
   const button = app.find("#start-form button[type=submit]");
   expect(Boolean(button.compareDocumentPosition(app.find("#demo-fold")) & 4)).toBe(true);
+  ["#scan", "#scan-error"].forEach((sel) =>                            // never pushed down by an open fold
+    expect(Boolean(app.find(sel).compareDocumentPosition(app.find("#demo-fold")) & 4)).toBe(true));
   await app.open("index.html?simulate=error");
   expect(shown(app, "#simulate-error")).toBe(true);
   await app.open("privacy.html");
