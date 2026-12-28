@@ -1,13 +1,13 @@
 > **History: this reviews v1.0 of 21 December 2026 and is kept as it was.** The `/tmp/...` evidence paths no longer exist. For later versions see `CHANGELOG.md` and `docs/iteration/`.
 >
-> What has changed since, up to v2.1:
+> What has changed since, up to v2.2:
 >
 > | Open in this review | Now |
 > |---|---|
 > | Wording marked `// PLACEHOLDER` in `data.js` | Reworded in later versions. It is marked "Draft wording", because this repository holds no record of a user test of it |
 > | Not deployed | Live since 27 December 2026: https://nicobano.github.io/homelens/ |
 > | No screen-reader pass | The author reports that it works on an iPhone and a Mac, in Safari and Brave (27 December). There is no step-by-step record |
-> | Lighthouse not recorded | Accessibility 100 on six pages, run by a script on a local copy of v2.1 |
+> | Lighthouse not recorded | Accessibility 100 on six pages, run by a script on a local copy of v2.2 |
 > | A result in the link could show a false confirmation | Ignored when storage works (ADR-004) |
 > | `TODO`s in `HANDOVER.md` | Replaced. The stranger test is still not on record |
 

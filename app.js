@@ -52,17 +52,22 @@ function possibleReasons(device, stepId) {
 function reasonFor(device, record) {
   const reason = findReason(record.reason);
   const step = findStep(device, record.blockedStep);
-  return reason && step ? Object.assign({}, reason, step.router ? reason.onRouter : null) : null;
+  return reason && step ? Object.assign({}, reason, step.router ? reason.onRouter : step.onDevice ? reason.onDevice : null) : null;
 }
 // One or many: "1 step is", "2 steps are"
 function count(words, n, vals) { return fill(n === 1 ? words.one : words.many, Object.assign({ n }, vals)); }
+// "Was" only for a finished device with every required step ticked: until then it is still so
+function causeText(device, record) {
+  const finished = !isOpen(device, record) && firstMissingStep(device, (record || {}).steps) < 0;
+  return fill(finished ? APP.causeWas : APP.causeIs, { cause: device.cause });
+}
 // What a customer can read out to an adviser about one device: which required steps are done and which are not
 function recordLine(device, saved) {
   const record = saved || {};
   const names = (done) => device.steps.filter((s) => s.required && (record.steps || []).includes(s.id) === done).map((s) => s.short).join("; ");
   const say = (words, list) => (list ? fill(words, { list }) : "");
   const steps = [say(APP.callDone, names(true)), say(APP.callLeft, names(false))].filter(Boolean).join(" ");
-  return fill(APP.recordLine, { device: record.name || device.name, ref: record.ref ? fill(APP.recordRef, { ref: record.ref }) : "", steps });
+  return fill(APP.recordLine, { device: record.name || device.name, ref: record.ref ? fill(APP.recordRef, { ref: record.ref }) : "", cause: causeText(device, record), steps });
 }
 // The whole home: every flagged device, the open ones first
 function homeRecord(household, devicesState) {
@@ -436,7 +441,7 @@ function clearError(form, field) {
 }
 // "Done" and "Not done" on their own lines; the text itself does not change, so copying it gives the same words
 function linesOf(line) {
-  return el("span", {}, line.split(/(?=\b(?:Done|Not done): )/).map((part) => el("span", { class: "block" }, part)));
+  return el("span", {}, line.split(/(?=\b(?:Done|Not done|What was wrong|What is wrong): )/).map((part) => el("span", { class: "block" }, part)));
 }
 
 function showErrors(form, errors) {
@@ -631,7 +636,7 @@ if (page === "start") {
   }
 
   // Last on the page: the check and its error take the place of the form, above this fold
-  if (PHONE) $("#scan-error").after(foldTogether("demo-fold", APP.demoFold, [about, how, $("#demo-controls")]));
+  if (PHONE) $("#scan-error").after(foldTogether("demo-fold", APP.demoFold, [about, how]));
   if (location.hash === "#about-demo") { about.open = true; openFolds(about); about.scrollIntoView(); }
 
   // Demo controls: make the next check fail (F-03)
@@ -863,6 +868,7 @@ if (page === "device") {
         el("h2", { id: "explanation-title" }, icon("note"), APP.explanationTitle),
         el("span", { class: "badge", id: "ai-label" }, APP.explanationLabel)),
       el("p", { class: "risk" }, APP.likelyRisk + " ", riskTag(d.risk, d.risk)),
+      el("p", { class: "in-short" }, el("strong", {}, APP.inShort + " " + d.explanation.short)),
       el("h3", {}, APP.whatHappened), el("p", {}, d.explanation.what),
       el("h3", {}, APP.whyItMatters), el("p", {}, d.explanation.why),
       el("h3", {}, APP.whatElse), el("p", {}, d.explanation.other));
@@ -960,6 +966,7 @@ function renderTeachBack(d) {
     result.replaceChildren(icon("info"), el("p", {},
       el("strong", {}, APP.teachBackWrong), " " + tb.hint + " ",
       el("a", { href: "#explanation" }, APP.teachBackReread)));
+    result.focus();                                 // as for a right answer (I-130)
     result.scrollIntoView({ block: "nearest" });    // never hidden behind the button bar (I-49)
   });
 }
@@ -1082,7 +1089,8 @@ if (page === "fix") {
       const chosen = req.find((s) => $("#blocked-" + s.id).checked);
       APP.blockedReasons.forEach((r) => {
         show($("#reason-" + r.value), !!chosen && possibleReasons(d, chosen.id).includes(r));
-        if (r.labelOnRouter) $("label[for=reason-" + r.value + "] .choice-title").textContent = chosen && chosen.router ? r.labelOnRouter : r.label;
+        const where = chosen && chosen.router ? r.labelOnRouter : chosen && chosen.onDevice ? r.labelOnDevice : null;
+        $("label[for=reason-" + r.value + "] .choice-title").textContent = where || r.label;
       });
       // On a phone the save button stays in view only once there is an answer to save; until then it covers nothing (I-82)
       const picked = form.querySelector("input[name=outcome]:checked");
@@ -1251,6 +1259,7 @@ if (page === "done") {
       p.hidden = false;
     }
 
+    setTextSafe("#cause", causeText(d, record));
     setTextSafe("#household-progress", fill(APP.householdProgress, { fixed: sum.fixed, total: sum.flagged, household: h.name }) + (homeFinished && record.outcome !== "fixed" ? ". " + APP.nothingLeft : "")
       + (record.outcome !== "fixed" && stillOpen.length ? ". " + count(APP.alsoOpen, stillOpen.length, { name: displayName(stillOpen[0]) }) : ""));
     const bar = $("#household-bar");
@@ -1303,8 +1312,7 @@ if (page === "done") {
     if (record.outcome === "blocked") $("#back-steps").className = "button button-secondary";
     wayOn.className = "button button-primary";
     $("#main-action").append(wayOn);
-    if (record.outcome === "blocked") $("#main-action").append($("#back-steps"));   // the second thing to do, next to the first
-    if (record.outcome === "blocked") { $("#ask-text").after($("#main-action")); $("#main-action").after($("#ask-copied")); }
+    if (record.outcome === "blocked") { $("#ask-text").after($("#main-action")); $("#main-action").append($("#ask-copied"), $("#ask-answered"), $("#back-steps")); }   // each answer beside its button (I-126)
     // Another device can be fixed while this one waits: its button stays in the panel too, not at the end of the page (I-114)
     if (nextDevice && isOpen(d, record)) {
       if (record.outcome === "blocked") panel.append(el("div", { class: "actions", id: "next-action" }, $("#next-device")));

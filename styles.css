@@ -446,14 +446,14 @@ label { font-weight: 500; }
   .site-nav { width: auto; margin-left: auto; align-self: stretch; }
   .site-nav a { min-height: 0; padding-top: 3px; }
   /* The sheet: white paper on the green-grey desk, with a margin column */
-  .page { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: var(--space-10); align-items: start;
+  .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); align-items: start;
     padding: var(--space-10) var(--space-6) var(--space-16); }
   .main { background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-2); padding: var(--space-8) var(--space-8) var(--space-10); }
   .main .card:not(.card-link):not(.ai-panel):not(.scan-panel):not(.details-card) { border: 0; border-top: 1px solid var(--line);
     border-radius: 0; box-shadow: none; padding: var(--space-6) 0 var(--space-2); margin: 0; }
   .main .details-card { border-left: 0; border-right: 0; border-radius: 0; box-shadow: none; padding-inline: 0; }
   .main .ai-panel { padding: var(--space-6); margin: var(--space-4) 0; }
-  .aside { margin-top: 0; position: sticky; top: var(--space-6); }
+  .aside { margin-top: 0; }
   .list { display: grid; grid-template-columns: 1fr; gap: var(--space-3); }
   .list .card { margin: 0; }
   .choices-2 { grid-template-columns: 1fr 1fr; }
@@ -463,6 +463,7 @@ label { font-weight: 500; }
 }
 @media (min-width: 64rem) {
   .page { grid-template-columns: minmax(0, 1fr) 19rem; gap: var(--space-12); }
+  .aside { position: sticky; top: var(--space-6); }
   .list { grid-template-columns: 1fr 1fr; }
   /* Evidence beside the explanation, so claim and proof can be compared; help moves below */
   /* Fix: steps beside the answers, so nobody scrolls between a step and its tick. Result: outcome beside the record, to read out in a call */
@@ -620,7 +621,7 @@ body[data-page="privacy"] .main .card > h2 .icon { margin-top: calc((1em * var(-
   .after h2 { margin-top: var(--space-4); margin-bottom: var(--space-2); }
   .after ul { margin-bottom: var(--space-3); }
   /* The hint of an answer shows once it is chosen. A screen reader always reads it, because it stays in the label */
-  #outcomes .choice:not(.is-checked) .hint { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #outcomes .choice:not(.is-checked) label:not([for="outcome-expected"]) .hint { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 22.99rem) {
   .brand-text { flex: 1 1 0; flex-direction: column; align-items: flex-start; }
@@ -636,3 +637,20 @@ body[data-page="privacy"] .main .card > h2 .icon { margin-top: calc((1em * var(-
 .panel-neutral.result:not(.is-finished) .result-icon { color: var(--warn); }
 .result:not(.is-finished) .household-bar::-webkit-progress-value { background: var(--ink); }
 .result:not(.is-finished) .household-bar::-moz-progress-bar { background: var(--ink); }
+
+/* v2.2 ---------------------------------------------------------------------------------------------- */
+.in-short { margin: 0 0 var(--space-4); }
+.result-cause { clear: both; margin: 0 0 var(--space-2); }
+/* While an error is shown, the save bar waits at its own place, so it cannot cover the step to tick (I-124) */
+#error-summary + #fix-form .action-bar { position: static; border-top: 0; }
+/* What a press on Copy did stands under that button. Empty, it takes no room but is there for a screen reader */
+#main-action #ask-copied, #main-action #ask-answered { flex: 1 1 100%; margin: 0; }
+#main-action #ask-copied:empty, #main-action #ask-answered:empty { position: absolute; }
+/* The first line makes the explanation longer: closer lines keep "See how to fix it" in the first screen of a laptop (I-99) */
+@media (min-width: 64rem) {
+  .claim .ai-panel { padding: var(--space-4) var(--space-5); margin-bottom: var(--space-3); }
+  .explanation .risk { margin: var(--space-1) 0 var(--space-2); }
+  .explanation p { margin-bottom: var(--space-3); }
+  .explanation h3 { margin-top: var(--space-3); }
+  .explanation > p:last-child { margin-bottom: 0; }
+}

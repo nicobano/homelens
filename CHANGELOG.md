@@ -2,6 +2,28 @@
 
 Format (from Week 3): **Observed → Evidence → Severity → Change → Linked to → Next test**.
 
+## v2.2 · clearer explanations and nine small faults (28 Dec 2026)
+**Where the evidence comes from:** a review of v2.1, repeated on the page and measured by a script. No participants took part, and no participant has tried v2.2 yet. Severities are proposals for the author to confirm. Log: `docs/iteration/v2.2-check-log.md`.
+
+| Observed in v2.1 | Severity | Change in v2.2 | Linked to | Test |
+|---|---|---|---|---|
+| The explanation did not say in one line what is wrong, and the result did not repeat it (I-121, part of I-19) | 2 | First line in bold: "In short: ...". The result and the record say "What was wrong: ..." | HL-02, HL-04 | T-173, T-174 |
+| The label of the phone fold on the fix page did not say that the sources are inside (I-122) | 1 | "Where these steps come from, tips and name (optional)" | HL-05 | T-175 |
+| "Fix the next device" opened the device page, not the steps (I-123) | 1 | "Next device: Living room TV" | HL-04 | T-168 |
+| On a phone, after a missed step, the save bar covered that step (I-124) | 2 | The bar covers nothing while the error is shown | HL-03 | T-176 |
+| On a phone, the condition of "I expected this" was hidden until chosen (I-125) | 2 | Always shown | HL-03 | T-175 |
+| "Copied, not sent" was far from the button (I-126) | 1 | Right after the button that was pressed | HL-09 | T-177 |
+| For the TV, one reason spoke of an app or a password, but its step is in the menu of the TV (I-127) | 1 | "Someone else looks after this device" | HL-09 | T-178 |
+| At 768 px the help column squeezed the cards (I-128) | 2 | One column up to 1024 px | HL-05 | read by hand |
+| The demo controls had another name on a phone (I-129) | 1 | "Demo controls" at every width | HL-01 | T-181 |
+| A wrong answer to the optional question did not move the focus (I-130) | 2 | Focus goes to the feedback, as for a right answer | HL-02 | T-179 |
+
+- **I-19 stays open.** Only people can show whether the new explanations are easier to understand.
+- **I-76 needed no change:** the check is announced at its start and at its end only. T-180 now guards that. It stays open until someone hears it with a screen reader.
+- **The price:** the result page is longer by one or two lines, and pages at 768 px are longer because the help is now below the cards.
+- **What did not change:** the journey, what counts as finished and the place of the start button.
+- **Tests:** 181 (T-173 to T-181 are new; T-54, T-106, T-110 and T-165 expect the new words).
+
 ## v2.1 · eight faults from a review of v2.0 (28 Dec 2026)
 **Where the evidence comes from:** a review of v2.0, repeated on the page and measured by a script. No participants took part, and no participant has tried v2.1 yet. Severities are proposals for the author to confirm. Log: `docs/iteration/v2.1-check-log.md`.
 

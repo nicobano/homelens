@@ -12,7 +12,7 @@ const APP = {
   serviceName: "HomeLens",
   orgName: "Brightline Broadband",   // fictional organisation
   refPrefix: "HL",
-  version: "2.1",                     // shown in the footer (F-26)
+  version: "2.2",                     // shown in the footer (F-26)
   orgByline: "by Brightline Broadband",
   sampleBadge: "Sample data",
 
@@ -161,6 +161,7 @@ const APP = {
   aiDisclosure: "No AI ran. A real AI could be wrong, so the steps come from public security advice, which still needs an expert's check.",
   likelyRisk: "Likely risk:",
   riskTag: "{risk} risk",
+  inShort: "In short:",               // the first line, for a reader who stops there (I-121)
   whatHappened: "What happened",
   whyItMatters: "Why it matters",
   whatElse: "What else it could be",
@@ -208,13 +209,13 @@ const APP = {
   extraStepsTitle: "Also worth doing (optional)",
   // Folds that a phone gets in place of separate sections (v2.0)
   helpFold: "Help and words we use",
-  moreFold: "More (optional): tips, sources, name",
-  demoFold: "About this demo and its controls",
+  moreFold: "Where these steps come from, tips and name (optional)",
+  demoFold: "About this demo",
   outcomeQuestion: "How did it go?",
   outcomes: [
     { value: "fixed",    label: "I've done the steps" },
     { value: "blocked",  label: "I can't do one of the steps", hint: "For example, someone else has the app. We ask which step, and why.",
-      hintOneStep: "For example, someone else has the app. We ask why." },
+      hintOneStep: "For example, someone else has to do it. We ask why." },
     { value: "later",    label: "I'll do it later" },
     { value: "expected", label: "I expected this: I know why it happened", hint: "Only if you, or someone you live with, caused it." }
   ],
@@ -225,6 +226,8 @@ const APP = {
   // {our} and {my} are the device, {step} is the one step chosen. onRouter replaces next and ask for a step on the router.
   blockedReasons: [
     { value: "person", label: "Someone else has the app or the password", labelOnRouter: "Someone else looks after the router, such as a landlord",
+      labelOnDevice: "Someone else looks after this device",   // the step is in the device's own menu: no app, no password (I-127)
+      onDevice: { to: "the person who looks after this device", next: "Send the message below to the person who looks after the device. They need to be near it." },
       next: "Send the message below to the person who has the app or the password. They may need to be near the device.",
       to: "the person who has the app or the password",
       ask: "The HomeLens check from Brightline Broadband says {our} may be unsafe. Could you please {step}? Tell me when it is done, so I can tick it.",
@@ -318,13 +321,15 @@ const APP = {
   backToSteps: "Go back to the steps",
   nextTitle: "What happens next",
   backToMyDevices: "Back to my devices",
-  nextDevice: "Fix the next device: {name}",
+  nextDevice: "Next device: {name}",
   waitingDevice: "Still waiting for someone's help: {name}",
   // Nothing is sent, so the customer reads this out and the adviser needs no lookup
   // One record for the whole home, so the last page answers for every device and not only for the last one (I-85)
   recordTitle: "Your record: {household}",
   recordIntro: "Nothing is sent to Brightline. If you call, read this out, because the adviser cannot see it.",
-  recordLine: "{device}{ref}. {steps}",
+  recordLine: "{device}{ref}. {cause} {steps}",
+  causeWas: "What was wrong: {cause}",
+  causeIs: "What is wrong: {cause}",
   recordRef: " (reference {ref})",
   recordFirst: "HomeLens record for {household}.",
   recordCopy: "Copy the record",
@@ -393,9 +398,10 @@ const HOUSEHOLDS = [
           { time: "Since set-up", type: "default-password", what: "Still uses the password it came with", usual: "A password you chose" }
         ],
         explanation: {
-          what: "Last night your hallway camera sent much more data than usual to a server it has never contacted before.",
-          why: "This camera still uses the password it came with. Strangers can take over cameras like this, watch the video or use them to attack other networks.",
-          other: "It could also be a cloud backup you turned on recently. Even then, change the password it came with."
+          short: "your hallway camera still uses the password it came with, so a stranger could get in.",
+          what: "Last night it sent much more data than usual. The data went to a server it had never contacted before.",
+          why: "Strangers can take over a camera like this. They could watch the video, or use the camera to attack other networks.",
+          other: "It could be a cloud backup that you turned on. Even then, change the password."
         },
         // Draft wording: no user test on record here (I-19)
         teachBack: {
@@ -407,7 +413,7 @@ const HOUSEHOLDS = [
           ],
           answer: "a",
           why: "Changing the password it came with is the most important step.",
-          hint: "Look at \u2018Why it matters\u2019 in the explanation."
+          hint: "Look at \u2018In short\u2019 at the top of the explanation."
         },
         steps: [
           { id: "s1", how: "Open the camera's app and look for Settings, then Account, Security or Password. Use three random words that you have not used before.", text: "Change the camera's password in its app", short: "change the camera's password in its app", required: true, basis: "camera" },
@@ -426,9 +432,10 @@ const HOUSEHOLDS = [
           { time: "Last update", type: "outdated-software", what: "Software is 14 months old", usual: "Updated every few months" }
         ],
         explanation: {
-          what: "Your TV is contacting a server many more times than usual. Its software has not been updated for over a year.",
-          why: "Old TV software can have known security holes. Unusual connections can mean an app on the TV is misbehaving.",
-          other: "Many TVs contact advertising servers often. The repeated contact may be harmless, but the old software is still worth fixing."
+          short: "the software on your living room TV is old, so it can have known security holes.",
+          what: "The TV has not been updated for over a year. It is also contacting one server many more times than usual.",
+          why: "Updates close security holes. The extra contact can mean that an app on the TV is misbehaving.",
+          other: "Many TVs contact advertising servers often, so the contact may be harmless. The old software is still worth fixing."
         },
         // Draft wording: no user test on record here (I-19)
         teachBack: {
@@ -440,10 +447,10 @@ const HOUSEHOLDS = [
           ],
           answer: "b",
           why: "Installing the latest software closes known security holes.",
-          hint: "Look at \u2018Why it matters\u2019 in the explanation."
+          hint: "Look at \u2018In short\u2019 at the top of the explanation."
         },
         steps: [
-          { id: "s1", how: "On the TV, open Settings, then Support, About or Software update. Leave the TV on until it finishes.", text: "Install the latest software from the TV's settings menu", short: "install the latest software from the TV's settings menu", required: true, basis: "home" },
+          { id: "s1", how: "On the TV, open Settings, then Support, About or Software update. Leave the TV on until it finishes.", text: "Install the latest software from the TV's settings menu", short: "install the latest software from the TV's settings menu", onDevice: true, required: true, basis: "home" },
           { id: "s2", text: "Turn on automatic updates if the TV offers them", required: false, basis: "home" }
         ]
       },
@@ -470,9 +477,10 @@ const HOUSEHOLDS = [
           { time: "Last 24 hours", type: "login-attempts", what: "38 log-in attempts from unknown places", usual: "None" }
         ],
         explanation: {
-          what: "Your kitchen speaker asked the router to open a way in from the internet. Strangers have tried to log in through it.",
-          why: "An open way in lets anyone on the internet try to reach the device. Repeated log-in attempts suggest someone is trying to guess the password.",
-          other: "Some apps open this automatically for remote features. If nobody needs to reach the speaker from outside the home, it should be closed."
+          short: "your kitchen speaker opened a way in from the internet, and strangers have tried to log in.",
+          what: "The speaker asked your router to open that way in. In the last 24 hours, strangers tried to log in 38 times.",
+          why: "Anyone on the internet can try to reach the speaker. So many attempts suggest that someone is guessing the password.",
+          other: "Some apps open a way in so that you can use the speaker when you are out. If nobody needs that, close it."
         },
         // Draft wording: no user test on record here (I-19)
         teachBack: {
@@ -484,7 +492,7 @@ const HOUSEHOLDS = [
           ],
           answer: "c",
           why: "Closing the way in and changing the password stops strangers getting in.",
-          hint: "Look at \u2018What happened\u2019 in the explanation."
+          hint: "Look at \u2018In short\u2019 at the top of the explanation."
         },
         steps: [
           { id: "s1", how: "In the speaker's app, look for Settings, then Remote access or Use away from home. Turn it off.", text: "Turn off remote access in the speaker's app", short: "turn off remote access in the speaker's app", required: true, basis: "home" },
@@ -502,9 +510,10 @@ const HOUSEHOLDS = [
           { time: "Last update", type: "outdated-software", what: "Software from 2021", usual: "Recent updates" }
         ],
         explanation: {
-          what: "This smart plug still uses the password it came with and has not had a software update since 2021.",
-          why: "Default passwords are often published online. A stranger could switch the plug or use it as a way into your network.",
-          other: "The plug may already have the newest version, and the maker's list may be out of date. Check the version in the plug's app. If the maker no longer sends updates, consider replacing the plug."
+          short: "your bedroom plug still uses the password it came with, and its software is old.",
+          what: "Nobody has changed the password since set-up. The software is from 2021.",
+          why: "Passwords like this are often published online. A stranger could switch the plug, or use it as a way into your network.",
+          other: "It may already have the newest software: check in its app. If the maker no longer sends updates, consider replacing the plug."
         },
         // Draft wording: no user test on record here (I-19)
         teachBack: {
@@ -516,7 +525,7 @@ const HOUSEHOLDS = [
           ],
           answer: "a",
           why: "Default passwords are often published online, and old software is not fixed.",
-          hint: "Look at \u2018What happened\u2019 in the explanation."
+          hint: "Look at \u2018In short\u2019 at the top of the explanation."
         },
         steps: [
           { id: "s1", how: "Open the plug's app and look for Settings, then Account, Security or Password. Use three random words that you have not used before.", text: "Change the plug's password in its app", short: "change the plug's password in its app", required: true, basis: "home" },

@@ -600,7 +600,7 @@ test("T-54 Act: for every step and every reason, the message holds what the help
       for (const r of APP.blockedReasons.filter((x) => x.value !== "router" || step.router)) {
         await chooseBlocked(app, d, r.value, req.length > 1 ? step.id : null);
         expect(app.page()).toBe("done.html");
-        const words = Object.assign({}, r, step.router ? r.onRouter : null);
+        const words = Object.assign({}, r, step.router ? r.onRouter : step.onDevice ? r.onDevice : null);
         expect(app.text("#recheck")).toContain(words.next);
         // Whoever has the app has it for all of the app's steps; a router step or a missing setting is asked for alone
         const held = (s) => s === step || (r.value === "person" && !!s.router === !!step.router);
@@ -1100,7 +1100,7 @@ test("T-106 Confirm: the result says what to read out on the phone, with the ste
   await app.choose("#step-s1");
   await pick(app, "#outcome-later");
   await app.click("button[type=submit]");
-  expect(app.text("#record")).toContain("Kitchen speaker (reference " + app.text("#reference") + "). Done: " + SPK.steps[0].short + ". Not done: " + SPK.steps[1].short);
+  expect(app.text("#record")).toContain("Kitchen speaker (reference " + app.text("#reference") + "). What is wrong: " + SPK.cause + " Done: " + SPK.steps[0].short + ". Not done: " + SPK.steps[1].short);
   await app.open("fix.html?id=spk2");             // the name the user gave is the name to read out, and a risky device waits switched off (I-73, I-74)
   expect(app.text("#meanwhile")).toContain("switched off");
   app.find("#device-name").value = "My speaker";
@@ -1140,7 +1140,7 @@ test("T-110 Confirm: the last page has one record for the whole home, open devic
   const TV = FLAGGED[1];
   await saveFix(app, CAM, "fixed");
   expect(app.all("#record-list li").length).toBe(FLAGGED.length);
-  expect(app.text("#record-list li:first-child")).toContain(TV.name + ". Not done: " + TV.steps[0].short);   // not started yet: it is in the record too
+  expect(app.text("#record-list li:first-child")).toContain(TV.name + ". What is wrong: " + TV.cause + " Not done: " + TV.steps[0].short);   // not started yet: it is in the record too
   expect(app.text("#record-list li:last-child")).toContain(CAM.name);
   await saveFix(app, TV, "fixed");
   expect(/Not done/.test(app.text("#record-list"))).toBe(false);
@@ -1652,7 +1652,7 @@ test("T-164 Act: on a phone the hint of an answer shows once it is chosen, and s
 
 test("T-165 Entry: on a phone the demo parts share one closed fold after the start button", async (app) => {
   await app.open("index.html");
-  ["#about-demo", "#how-it-works", "#simulate-error"].forEach((sel) => expect(shown(app, sel)).toBe(false));
+  ["#about-demo", "#how-it-works"].forEach((sel) => expect(shown(app, sel)).toBe(false));
   const button = app.find("#start-form button[type=submit]");
   expect(Boolean(button.compareDocumentPosition(app.find("#demo-fold")) & 4)).toBe(true);
   ["#scan", "#scan-error"].forEach((sel) =>                            // never pushed down by an open fold
@@ -1688,6 +1688,7 @@ test("T-168 Confirm: an answer that leaves the device open names the other open 
   await chooseBlocked(app, CAM, "person", "s1");
   expect(app.text("#household-progress")).toContain("Living room TV also needs attention");
   expect(Boolean(app.find("#next-device").closest("#result"))).toBe(true);
+  expect(app.text("#next-device")).toBe("Next device: Living room TV");                                 // it opens the device page, not the steps
   expect(Boolean(app.find("#ask").compareDocumentPosition(app.find("#next-device")) & 4)).toBe(true);   // the message comes first
   await saveFix(app, CAM, "later");
   expect(Boolean(app.find("#next-device").closest("#main-action"))).toBe(true);
@@ -1741,4 +1742,86 @@ test("T-172 Check: the optional question and the words start closed, and an answ
   await app.click("#teachback-form button[type=submit]");
   await app.open("device.html?id=" + CAM.id);
   expect(app.find("#teachback-details").open).toBe(true);
+});
+
+// --- v2.2: faults named by a review of v2.1 --------------------------------------
+test("T-173 Check: the explanation starts with one line that says what is wrong", async (app) => {
+  for (const d of ALL_FLAGGED) {
+    await app.open("device.html?id=" + d.id);
+    const line = app.find("#explanation .in-short");
+    expect(line.textContent).toBe("In short: " + d.explanation.short);
+    expect(line.textContent.split(" ").length <= 20).toBeTrue(d.id + ": too long");
+    expect(Boolean(line.compareDocumentPosition(app.find("#explanation h3")) & 4)).toBe(true);
+  }
+});
+
+test("T-174 Confirm: the result and the record say what is wrong, and 'was' only when the device is finished", async (app) => {
+  await app.open("fix.html?id=" + CAM.id);
+  await tickRequired(app, CAM);                                        // ticked, but no answer is saved yet
+  await saveFix(app, TV, "later");
+  expect(app.text("#cause")).toBe("What is wrong: " + TV.cause);
+  expect(app.text("#record-list")).toContain("What is wrong: " + CAM.cause);
+  await saveFix(app, CAM, "fixed");
+  expect(app.text("#cause")).toBe("What was wrong: " + CAM.cause);
+  expect(app.text("#record-list")).toContain("What is wrong: " + TV.cause);
+  expect(app.text("#record-list")).toContain("What was wrong: " + CAM.cause + " Done:");
+});
+
+test("T-175 Act: on a phone the fold names the sources, and 'I expected this' always shows its condition", async (app) => {
+  await app.open("fix.html?id=" + CAM.id);
+  expect(app.text("#more-fold > summary")).toContain("Where these steps come from");
+  expect(app.find("label[for=outcome-expected] .hint").getBoundingClientRect().height > 15).toBe(true);
+});
+
+test("T-176 Error: after a missed step the save bar does not cover it, and it comes back with the last tick", async (app) => {
+  await app.open("fix.html?id=" + CAM.id);
+  await pick(app, "#step-s1");
+  await pick(app, "#outcome-fixed");
+  await app.click("button[type=submit]");
+  const bar = () => app.doc.defaultView.getComputedStyle(app.find("#fix-form .action-bar")).position;
+  expect(bar()).toBe("static");
+  await pick(app, "#step-s2");
+  expect(bar()).toBe("sticky");
+});
+
+test("T-177 Help: what a press on Copy did stands right after that button", async (app) => {
+  await chooseBlocked(app, CAM, "person", "s1");
+  expect(app.find("#ask-copy").nextElementSibling.id).toBe("ask-copied");
+  expect(app.find("#ask-copied").nextElementSibling.id).toBe("ask-answered");
+  expect(app.find("#ask-answered").nextElementSibling.id).toBe("back-steps");
+  expect(app.find("#record-copy").nextElementSibling.id).toBe("record-copied");
+});
+
+test("T-178 Help: for a step in the TV's own menu, nobody is said to have an app or a password", async (app) => {
+  await app.open("fix.html?id=" + TV.id);
+  await pick(app, "#outcome-blocked");
+  expect(app.text("label[for=reason-person]")).toBe("Someone else looks after this device");
+  await pick(app, "#reason-person");
+  await app.click("button[type=submit]");
+  expect(app.text("#ask-text")).toContain("To the person who looks after this device:");
+  expect(/the app|password/.test(app.text("#recheck"))).toBe(false);
+});
+
+test("T-179 Check: a wrong answer moves focus to the feedback, as a right one does", async (app) => {
+  await app.open("device.html?id=" + CAM.id);
+  app.find("#teachback-details").open = true;
+  for (const o of [CAM.teachBack.options.find((x) => x.value !== CAM.teachBack.answer).value, CAM.teachBack.answer]) {
+    await app.choose("#tb-" + o);
+    await app.click("#teachback-form button[type=submit]");
+    expect(app.focused().id).toBe("teachback-result");
+  }
+});
+
+test("T-180 Entry: the check is announced at the start and at the end, not at each stage", async (app) => {
+  await app.open("index.html");
+  await app.choose("#household-h1");
+  expect(app.all("#scan [aria-live], #scan [role=status], #scan [role=alert]").length + app.all("#scan[aria-live], #scan[role]").length).toBe(0);
+  expect(app.find("#scan-title").getAttribute("tabindex")).toBe("-1");      // focus goes here, so the start is read
+  expect(app.find("#scan-error").getAttribute("role")).toBe("alert");
+});
+
+test("T-181 Entry: the demo controls have the same name on a phone, outside any other fold", async (app) => {
+  await app.open("index.html");
+  expect(app.text("#demo-controls > summary")).toBe(APP.demoControlsTitle);
+  expect(app.find("#demo-controls").parentElement.closest("details")).toBe(null);
 });

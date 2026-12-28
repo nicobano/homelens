@@ -1,4 +1,4 @@
-# HomeLens · design system (v2.1, "home condition report")
+# HomeLens · design system (v2.2, "home condition report")
 
 Redesign of v1.0. Tokens live in `styles.css` §1.
 
@@ -66,3 +66,9 @@ No inline styles (CSP), every test hook id, status never by colour alone, 48 px 
 - On a phone the save bar belongs to the whole fix form, so it comes into view with the last tick.
 - The way to the next device stays inside the result panel, after the message.
 - "Words we use" and the optional question start closed at every width. The record is never folded.
+
+## v2.2 amendments
+- An explanation starts with one bold line, "In short: ...". The details under it are in normal weight.
+- One column up to 64rem (1024 px). The help column appears only when there is room for it beside the cards.
+- While an error is shown, the save bar of the phone is part of the page and covers nothing.
+- What a copy button did is said right after that button.
