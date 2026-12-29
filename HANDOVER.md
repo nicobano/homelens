@@ -7,8 +7,8 @@
 
 People who look after a home Wi-Fi without technical training cannot tell whether a device that behaves
 oddly is a real risk, or what to do about it (evidence: portfolio, section 1). HomeLens, offered by the
-fictional Brightline Broadband, lets them pick a household, watch a (simulated) check, see which devices need attention, read a
-plain-language explanation, answer one optional check question, follow fix steps and get a confirmation with a reference, or a message to send if they cannot do a step.
+fictional Brightline Broadband, opens on a message about one sample home, shows which devices need attention, gives a
+plain-language explanation and one optional check question, lists the fix steps, asks "Did it work?" and gives a dated record with a reference, or a message to send if they cannot do a step.
 It does **not** scan real networks, read anyone's browsing, call a real AI, or block devices.
 Traffic, detection and the AI explanation are simulated with sample data.
 
@@ -18,19 +18,19 @@ Traffic, detection and the AI explanation are simulated with sample data.
 |---|---|
 | Live site | https://nicobano.github.io/homelens/ |
 | Repository | https://github.com/nicobano/homelens |
-| Latest version | v2.2, see `CHANGELOG.md` |
+| Latest version | v3.6, see `CHANGELOG.md` |
 | Acceptance tests | `tests.html` (open from the live site or Live Preview) |
 
 ## 3. How to run, test and publish it
 
 1. Download or clone the repository.
 2. Open the folder in VS Code; start Live Preview (or double-click `index.html`).
-3. Run the tests: open `tests.html` from Live Preview and press **Run all tests**. Expected: 181 passed, 0 failed. For the longer browser checks, see `checks/README.md`.
+3. Run the tests: open `tests.html` from Live Preview and press **Run all tests**. Expected: 215 passed, 0 failed. For the longer browser checks, see `checks/README.md`.
 4. To publish a change: push or upload the changed files; GitHub Pages updates in about a minute.
 5. Before each tester: use **Reset the demo** in the footer.
 6. To change wording or sample devices: edit `data.js` only. Tests read their expected values from it.
    Every flagged device needs `seen[].type`, `explanation`, at least one required step and a `teachBack` with 3 options
-   (test T-38 checks this), every required step needs a `short` text for the "can't do it" message, and every step needs a `basis` (test T-49). Its `risk` must follow the rule in `riskFromAnomalies()` (test T-33).
+   (test T-38 checks this), every flagged device needs a `worked` question (test T-189), every required step needs a `short` text for the "can't do it" message, and every step needs a `basis` (test T-49). Its `risk` must follow the rule in `riskFromAnomalies()` (test T-33).
 7. To show the error states: `index.html?simulate=error` (failed check) and `done.html?id=cam1&simulate=error` (failed re-check).
    `?fast=1` skips the simulated waits.
 
@@ -44,6 +44,7 @@ Traffic, detection and the AI explanation are simulated with sample data.
 | State schema v2, storage fallback, test-mode timing | Teach-back and scan times need storing; tests must stay fast; private windows must still finish the journey | ADR-004 |
 | "Expected" never counts as fixed; only ticked steps close a risk above Low | The page cannot know more than the user told it | `isOpen()` in `app.js`, CHANGELOG v1.3 |
 | Teach-back question on the device page | Checks that the explanation is understood (a secondary measure); does not block the fix. The primary measure is whether users can say if the job is finished | FUNCTIONAL_SPEC F-08 |
+| The person checks the fix and says what they saw | HomeLens cannot see the devices, so a tick alone proves nothing. Even "done and checked" does not mean that the home is safe, and the page says so | `workedLine()` and `askIfWorked()` in `app.js`, CHANGELOG v3.6 |
 | Persevere / pivot / stop | A decision for the author, not taken in this repository | Portfolio 5.4 |
 
 ## 5. Known issues and limits
@@ -55,14 +56,14 @@ Traffic, detection and the AI explanation are simulated with sample data.
 | Pages are drawn by JavaScript; without it only a message appears | 1 | `<noscript>` message | Accepted |
 | This repository holds no record of a user test of the explanations and check questions | 3 | Marked "Draft wording" in `data.js` | Now: try them with people new to HomeLens, then reword |
 | No dark mode | 1 | Browser light mode | Later (DESIGN_SPEC §2.2) |
-| Screen reader: the author reports that it works on an iPhone and a Mac, in Safari and Brave (27 December 2026); no step-by-step record yet. Scripts on v2.2: axe-core 4, 0 violations on 28 page states at five widths; Lighthouse accessibility 100 on six pages | Unknown | Checklist in README | Now: write down what was heard on each page |
+| Screen reader: the author reports that it works on an iPhone and a Mac, in Safari and Brave (27 December 2026); no step-by-step record yet. That report is about v1.7. Script on v3.6: axe-core 4, 0 violations on 32 page states at six widths | Unknown | Checklist in README | Now: write down what was heard on each page |
 
 ## 6. What comes next
 
-- **v1.1 and v2.2 are the before/after pair.** Run the cases that v1.1 did not pass again on v2.2 and record both runs. v1.2 to v1.6 followed reviews and scripted checks, not user tests. v1.7 changes the heading of the result only; its effect has not been confirmed with users. v1.8 adds two optional steps from the NCSC pages. v1.9 fixes four small faults from a review. v2.0 makes the pages shorter on a phone. v2.1 fixes eight faults named by a review of v2.0. v2.2 rewrites the explanations and fixes nine more faults named by a review of v2.1. No participant has tried v1.9 to v2.2 yet.
+- **v1.1 and v3.6 are the before/after pair.** Run the cases that v1.1 did not pass again on v3.6 and record both runs. v1.2 to v1.6 followed reviews and scripted checks, not user tests. v1.7 changes the heading of the result only; its effect has not been confirmed with users. v1.8 adds two optional steps from the NCSC pages. v1.9 fixes four small faults from a review. v2.0 makes the pages shorter on a phone. v2.1 fixes eight faults named by a review of v2.0. v2.2 rewrites the explanations and fixes nine more faults named by a review of v2.1. v3.6 adds the question "Did it work?". This repository holds no record of a user test of any version from v1.7 on.
 - The look is defined in `DESIGN.md`; `docs/specs/DESIGN_SPEC.md` is kept as the v1.0 history.
 
-**Now:** test v2.2 with people who have not seen HomeLens.
+**Now:** test v3.6 with people who have not seen HomeLens.
 **Next:** explanations in users' own words; a reminder in the user's own calendar.
 **Later:** PWA alerts; metadata-only real checks after a privacy impact assessment; dark mode; filter on the device list (F-24)
 

@@ -1,6 +1,6 @@
 // Ten cases written from the risks before any was run (docs/iteration/risk-cases-plan.md).
 // Usage: node risks.js [address]
-const { B, launch, openFolds } = require("./lib.js");
+const { B, launch, openFolds } = require("../lib.js");
 (async () => {
   const b = await launch();
   const out = [];

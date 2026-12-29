@@ -81,6 +81,7 @@ code, .mono { font-family: var(--font-mono); font-size: .92em; }
 /* Focus: highlighter yellow with an ink edge, visible on every ground */
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 5px var(--focus-inner); }
 [tabindex="-1"]:focus:not(:focus-visible), #content:focus { outline: none; box-shadow: none; }
+h1[tabindex="-1"]:focus-visible { outline-width: 2px; outline-color: var(--focus-inner); outline-offset: 4px; box-shadow: none; }   /* a title is not a control: quieter than a button */
 #error-summary:focus, #scan-error:focus { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .skip { position: absolute; left: -9999px; top: 0; }
@@ -641,6 +642,8 @@ body[data-page="privacy"] .main .card > h2 .icon { margin-top: calc((1em * var(-
 /* v2.2 ---------------------------------------------------------------------------------------------- */
 .in-short { margin: 0 0 var(--space-4); }
 .result-cause { clear: both; margin: 0 0 var(--space-2); }
+/* The limit of the result, straight under its title (v3.6) */
+.result-limit { clear: both; margin: 0 0 var(--space-3); font-weight: 650; }
 /* While an error is shown, the save bar waits at its own place, so it cannot cover the step to tick (I-124) */
 #error-summary + #fix-form .action-bar { position: static; border-top: 0; }
 /* What a press on Copy did stands under that button. Empty, it takes no room but is there for a screen reader */
@@ -654,3 +657,31 @@ body[data-page="privacy"] .main .card > h2 .icon { margin-top: calc((1em * var(-
   .explanation h3 { margin-top: var(--space-3); }
   .explanation > p:last-child { margin-bottom: 0; }
 }
+
+/* v3.0 ---------------------------------------------------------------------------------------------- */
+.sample-home { font-weight: 650; margin: 0 0 var(--space-2); }
+#worked-form { margin-top: var(--space-2); }
+#worked-form .field { margin-bottom: var(--space-3); }
+#worked-form legend { margin-bottom: var(--space-1); }
+#worked-result { margin: 0 0 var(--space-3); }
+/* A title uses the whole width of a phone: it runs round the icon instead of beside it */
+@media (max-width: 47.99rem) {
+  .result .result-icon { margin: 1px var(--space-2) 0 0; }
+  .result .result-icon .icon-xl { width: 1.5rem; height: 1.5rem; }
+  .result h1 { padding-left: 0; display: flow-root; }
+}
+.result #record-copied { flex: 1 1 100%; margin: 0; }
+.result #record-copied:empty { position: absolute; }
+#record-fold > summary h2 { display: inline; }
+
+/* v3.5: on a small phone the start button does not cover the note about data */
+@media (max-width: 39.99rem) { #start-form .sample-home { margin-bottom: 0; } #start-form #demo-note { margin: var(--space-1) 0 var(--space-2); } #alert { margin-bottom: var(--space-3); } }
+.notice-plain { background: var(--card); border: 1.5px solid var(--rule); }   /* a yellow dashed edge is kept for what is simulated */
+.notice-plain > .icon { color: var(--ink); }
+@media (min-width: 64rem) { #explanation-source { display: none; } }   /* the source stands beside it, over the evidence */
+#worked-form:not(:has(input:checked)) .action-bar { position: static; border-top: 0; }   /* in view as soon as there is an answer to save */
+@media (min-width: 48rem) { #worked-form .action-bar { position: static; border-top: 0; } }
+#worked-form .action-bar { background: var(--card); }
+
+#worked-form { margin-top: var(--space-3); }
+#worked-helper { margin: 0 0 var(--space-3); }

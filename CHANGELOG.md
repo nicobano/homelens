@@ -2,6 +2,25 @@
 
 Format (from Week 3): **Observed → Evidence → Severity → Change → Linked to → Next test**.
 
+## v3.6 · "Did it work?" (29 Dec 2026)
+**Where the evidence comes from:** reviews of v2.2 and of the builds after it, and scripts. The builds between v2.2 and v3.6 were not published. This repository holds no record of a user test of this version. Log: `docs/iteration/v3.6-check-log.md`.
+
+| In v2.2 | Change in v3.6 | Linked to | Test |
+|---|---|---|---|
+| After the ticks, the page said "done", but nobody had looked at the device | "Did it work?": one thing that the person can see on each device, with "yes", "no" and "I can't check now" | HL-04 | T-182 to T-189 |
+| A fix that did not work could not be reported | "No" takes back the tick of that step, opens the device again and leads to the step | HL-03, HL-04 | T-185, T-186, T-204 |
+| A device that nobody had checked looked finished | It has its own group, "Still to check", and the bar does not count it | HL-04 | T-187, T-193, T-195, T-203 |
+| The result could be read as "my home is safe" | Under the title: "HomeLens cannot see your devices, so it cannot tell if your home is safe." The result also says which step the check covers | HL-04 | T-199, T-206, T-214 |
+| The start page asked the person to choose a home before anything else | It opens on the message about one sample home. The other homes and the failed check are under "Demo options" | HL-01 | T-192, T-200 |
+| The camera had the risk "Medium", and its reset was optional | "High", because a stranger may already be using it. The reset is now the first step | HL-02, HL-03 | T-194 |
+| The page did not say who saw the evidence | "What Brightline saw", with its source | HL-02 | T-202 |
+| The record had no date and no risk | It has both, and what the person checked | HL-04 | T-191, T-206 |
+
+- **What did not change:** sample data only, nothing is scanned, and no real AI runs.
+- **To compare:** `index.html?ask=off` shows the result page without the question.
+- **Tests:** 215 (T-182 to T-215 are new; older tests follow the new pages).
+- **Older scripts:** the cases written for v1.6 are in `checks/v1.6/`, because several stop at the new question.
+
 ## v2.2 · clearer explanations and nine small faults (28 Dec 2026)
 **Where the evidence comes from:** a review of v2.1, repeated on the page and measured by a script. No participants took part, and no participant has tried v2.2 yet. Severities are proposals for the author to confirm. Log: `docs/iteration/v2.2-check-log.md`.
 

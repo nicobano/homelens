@@ -12,6 +12,7 @@ const FILES = pathToFileURL(path.join(__dirname, "..")).href + "/";
   const jobs = [];
   for (const [w, h] of [
     [320, 640],
+    [360, 740],
     [390, 844],
     [768, 1024],
     [820, 1180],
@@ -58,6 +59,7 @@ const FILES = pathToFileURL(path.join(__dirname, "..")).href + "/";
         };
         await p.goto(B + "index.html?simulate=error");
         await chk("start");
+        if (!(await p.locator("#other-homes").evaluate((x) => x.open))) await p.click("#other-homes > summary");
         await p.check("#household-h2");
         await p.click("#start-form button[type=submit]");
         await p.waitForSelector("#scan-error:not([hidden])");
@@ -84,12 +86,20 @@ const FILES = pathToFileURL(path.join(__dirname, "..")).href + "/";
         await save("tv1", "expected", []);
         await chk("exp low");
         if (w == 390) log(await p.textContent("#recheck"));
-        await save("cam1", "expected", ["s1", "s2"]);
+        await save("cam1", "expected", ["s5", "s1", "s2"]);
         await chk("exp ticked");
         if (w == 390) log(await p.textContent("#recheck"), "| back link", await p.isVisible("#back-steps"));
-        await save("cam1", "fixed", ["s1", "s2"]);
-        await p.waitForTimeout(1500);
-        await chk("fixed");
+        await save("cam1", "fixed", ["s5", "s1", "s2"]);
+        await chk("did it work?");
+        await p.click("#worked-form button");
+        await chk("did it work, no answer");
+        for (const a of ["no", "later", "yes"]) {
+          if (a !== "no") { if (a === "later") await save("cam1", "fixed", ["s1"]); else await p.click("#worked-again"); }
+          await p.check("#worked-" + a);
+          await p.click("#worked-form button");
+          await p.waitForTimeout(1500);
+          await chk("worked " + a);
+        }
         await p.goto(B + "network.html?h=h1");
         await chk("list split");
         await save("tv1", "later", []).catch((e) => log("later", e.message.slice(0, 80)));
@@ -132,9 +142,7 @@ const FILES = pathToFileURL(path.join(__dirname, "..")).href + "/";
           }
           throw Error("not reached " + f);
         };
-        await tabTo((r) => r[1] == "household");
-        await p.keyboard.press("Space");
-        await tabTo((r) => r[3] == "Check this network");
+        await tabTo((r) => r[3] == "See my devices");
         await p.keyboard.press("Enter");
         await p.waitForURL(/network/);
         await tabTo((r) => /cam1/.test(r[5]));
@@ -157,15 +165,20 @@ const FILES = pathToFileURL(path.join(__dirname, "..")).href + "/";
         await tabTo((r) => r[0] == "back-steps");
         await p.keyboard.press("Enter");
         await p.waitForURL(/fix/);
-        await p.focus("#step-s1");
+        await p.focus("#step-s5");
         await p.keyboard.press("Space");
-        await tabTo((r) => r[0] == "step-s2");
-        await p.keyboard.press("Space");
-        await tabTo((r) => r[1] == "outcome");
-        await p.keyboard.press("ArrowUp");
+        for (const x of ["step-s1", "step-s2"]) {
+          await tabTo((r) => r[0] == x);
+          await p.keyboard.press("Space");
+        }
         await tabTo((r) => /Save my/.test(r[3]));
         await p.keyboard.press("Enter");
         await p.waitForURL(/done/);
+        await tabTo((r) => r[1] == "worked");
+        await p.keyboard.press("Space");
+        await tabTo((r) => /Save what/.test(r[3]));
+        await Promise.all([p.waitForNavigation(), p.keyboard.press("Enter")]);
+        await p.waitForTimeout(200);
         log("keyboard", w, "end", await p.textContent("#done-title"));
         await p.close();
       })().catch((e) => log("KB FAIL", w, e.message.slice(0, 200))),

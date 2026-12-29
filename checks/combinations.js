@@ -10,7 +10,7 @@
 const { B, launch } = require("./lib.js");
 const only = process.argv[3]; // optional: cam1, tv1, spk2 or plg2
 const DEV = {
-  cam1: ["h1", ["s1", "s2"], "Medium"],
+  cam1: ["h1", ["s5", "s1", "s2"], "High"],
   tv1: ["h1", ["s1"], "Low"],
   spk2: ["h2", ["s1", "s2", "s3"], "High"],
   plg2: ["h2", ["s1", "s2"], "Medium"],
@@ -78,7 +78,7 @@ const subs = (a) => a.reduce((r, x) => r.concat(r.map((s) => [...s, x])), [[]]);
             const asksForHelp = !!document.querySelector("#ask") && !document.querySelector("#ask").hidden;
             return asksForHelp || !!x.closest("#main-action") || (!document.querySelector("#main-action") && /button-primary/.test(x.className));
           }));
-      const n = +(done.match(/Steps done on (\d)/) || [])[1];
+      const n = +(done.match(/Done and checked: (\d)/) || [])[1] + +(done.match(/Still to check: (\d+)/) || [0, 0])[1];   // done = checked + still to check
       const url = p.url();
       const act = () => p.$$eval(".progress li:nth-child(3).is-done", (x) => x.length > 0);
       if ((await act()) === missing) bad.push("R6 result page: Act " + (missing ? "ticked with a step missing" : "not ticked"));

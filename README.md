@@ -15,17 +15,17 @@ is written in advance to simulate one (see `docs/adr/ADR-002`).
 
 | Step | Page | The user… |
 |---|---|---|
-| Entry | `index.html` | chooses a sample household (error if none is chosen) and watches a simulated check (can be cancelled, or made to fail from *Demo controls*) |
+| Entry | `index.html` | reads the message about one sample home and opens its check (simulated; it can be cancelled). Another home, or a check that fails, is under *Demo options* |
 | Find | `network.html` | sees every device, the ones that need attention first, highest risk at the top |
 | Check | `device.html` | reads what was seen, a labelled simulated AI explanation, and answers one check question (teach-back) |
 | Act | `fix.html` | follows the steps, says what they did, can name the device (validated); ticks are kept if they come back later; "I can't do one of the steps" gives a message to pass on |
-| Confirm | `done.html` | gets a status, a record of the home to copy, a reference for their own notes (HL-12345), a simulated re-check and what happens next |
+| Confirm | `done.html` | looks at the device and answers "Did it work?" (yes, no or later), then gets a result that depends on the answer, a dated record of the home to copy, a reference for their own notes (HL-12345) and what happens next |
 
 ## Simulated, operational, out of scope
 
 | Simulated | Operational | Out of scope |
 |---|---|---|
-| Sample households and devices, the check and its progress, traffic log and anomaly detection, the AI explanation, the risk level (fixed rule), the re-check, the failed check | Household choice, validation and error messages, scan cancel/retry, device list, teach-back question, fix checklist, saving in this browser (with a fallback when storage is blocked), reference, reset, privacy page, tests | Real traffic capture, router integration, real AI, accounts, notifications, automatic blocking, showing what people browse |
+| Sample households and devices, the check and its progress, traffic log and anomaly detection, the AI explanation, the risk level (fixed rule), the re-check by Brightline, the failed check | Household choice, validation and error messages, scan cancel/retry, device list, teach-back question, fix checklist, the "Did it work?" question, saving in this browser (with a fallback when storage is blocked), reference, reset, privacy page, tests | Real traffic capture, router integration, real AI, accounts, notifications, automatic blocking, showing what people browse |
 
 The same table is shown in the app (*About this demo* on the start page). Everything simulated is labelled where it appears.
 
@@ -38,27 +38,28 @@ The same table is shown in the app (*About this demo* on the start page). Everyt
 | `index.html?h=h1&autostart=1` | starts the check for one household (*Check again*) |
 | `network.html?h=h3` | the all-clear household |
 | `device.html?id=lap1` | a device that looks normal |
+| `index.html?ask=off` | the result page without the "Did it work?" question, to compare; `?ask=on` brings it back |
 | `done.html?id=cam1&simulate=error` | the re-check fails (after saving a fix for cam1) |
 
 ## Run it
 
 1. Open the folder in VS Code and start **Live Preview** (or double-click `index.html`).
-2. Tests: open `tests.html` from Live Preview or the live site and press **Run all tests**. Expected: 181 passed, 0 failed
+2. Tests: open `tests.html` from Live Preview or the live site and press **Run all tests**. Expected: 215 passed, 0 failed
    (13 acceptance tests from v0.1, T-14 to T-29 acceptance tests and T-30 to T-39 unit tests from v1.0,
    T-40 to T-51 regression tests for v1.2 fixes; the other fixes were checked by script or by reading, see `docs/iteration/v1.2-check-log.md`;
-   T-52 to T-60 cover v1.3, see `docs/iteration/v1.3-check-log.md`; T-61 to T-86 cover v1.4, see `docs/iteration/v1.4-check-log.md`; T-87 to T-100 cover v1.5, see `docs/iteration/v1.5-check-log.md`; T-101 to T-149 cover v1.6 (T-112 to T-125 were written for rules that planted faults showed to be untested), see `docs/iteration/v1.6-check-log.md`; T-150 to T-153 cover v1.7, see `docs/iteration/v1.7-check-log.md`; T-154 to T-156 cover v1.8, see `docs/iteration/v1.8-check-log.md`; T-157 to T-161 cover v1.9, see `docs/iteration/v1.9-check-log.md`; T-162 to T-166 cover v2.0, see `docs/iteration/v2.0-check-log.md`; T-167 to T-172 cover v2.1, see `docs/iteration/v2.1-check-log.md`; T-173 to T-181 cover v2.2, see `docs/iteration/v2.2-check-log.md`).
+   T-52 to T-60 cover v1.3, see `docs/iteration/v1.3-check-log.md`; T-61 to T-86 cover v1.4, see `docs/iteration/v1.4-check-log.md`; T-87 to T-100 cover v1.5, see `docs/iteration/v1.5-check-log.md`; T-101 to T-149 cover v1.6 (T-112 to T-125 were written for rules that planted faults showed to be untested), see `docs/iteration/v1.6-check-log.md`; T-150 to T-153 cover v1.7, see `docs/iteration/v1.7-check-log.md`; T-154 to T-156 cover v1.8, see `docs/iteration/v1.8-check-log.md`; T-157 to T-161 cover v1.9, see `docs/iteration/v1.9-check-log.md`; T-162 to T-166 cover v2.0, see `docs/iteration/v2.0-check-log.md`; T-167 to T-172 cover v2.1, see `docs/iteration/v2.1-check-log.md`; T-173 to T-181 cover v2.2, see `docs/iteration/v2.2-check-log.md`; T-182 to T-215 cover v3.6, see `docs/iteration/v3.6-check-log.md`).
    Tests cannot run from a double-clicked file; the app itself works from `file://`.
 3. Publish: push to GitHub, then *Settings → Pages → Deploy from a branch → main / (root)*.
 
 ## Course accessibility check (tick with evidence before each release)
 
-The boxes are for the author, who ticks each one after checking it by hand. *Script* is what a script found on v2.2 (28 December 2026, `docs/iteration/v2.2-check-log.md`). It does not replace the check by hand.
+The boxes are for the author, who ticks each one after checking it by hand. *Script* is what a script found on v3.6 (29 December 2026, `docs/iteration/v3.6-check-log.md`). It does not replace the check by hand.
 
 - [ ] Keyboard only: whole journey with Tab, Enter, Space; focus always visible. *Script:* finishes at 390 and 1280 px, a visible ring at every stop
-- [ ] Zoom 200% and 320 px wide: nothing cut off, no sideways scroll (below 40rem the evidence table stacks into one card per row). *Script:* no sideways scroll at 320 px, 200% or 400%
-- [ ] Contrast ≥ 4.5:1 for every text colour (token pairs verified in DESIGN.md). *Script:* lowest 5.98:1 in 710 texts
-- [ ] Forced colours (Windows High Contrast) and reduced motion: tags, cards and progress still readable. *Script:* in forced colours every status has words and a border (TC-37). Reduced motion is not covered
-- [ ] Targets: buttons, choices and folds ≥ 48 px, navigation ≥ 44 px, everything else ≥ 24 px. *Script:* folds measured on v2.0, 48 px or more
+- [ ] Zoom 200% and 320 px wide: nothing cut off, no sideways scroll (below 40rem the evidence table stacks into one card per row). *Script:* no sideways scroll at 320 px or with text at 200%. Zoom at 400% was last checked on v2.2
+- [ ] Contrast ≥ 4.5:1 for every text colour (token pairs verified in DESIGN.md). *Script:* lowest 5.98:1 in 926 texts
+- [ ] Forced colours (Windows High Contrast) and reduced motion: tags, cards and progress still readable. *Script:* in forced colours every status has words and a border (TC-37, last run on v2.2). Reduced motion is not covered
+- [ ] Targets: buttons, choices and folds ≥ 48 px, navigation ≥ 44 px, everything else ≥ 24 px. *Script:* no control under 24 px; folds last measured on v2.0, 48 px or more
 - [ ] Every field has a visible label; "Optional" is written. *Script:* every form control on the fix page has a label (`tests.html`)
 - [ ] Result announced: focus moves to the result heading; errors focus the error summary. *Script:* focus checked in `tests.html`; what a screen reader says is not
 
@@ -70,7 +71,7 @@ The boxes are for the author, who ticks each one after checking it by hand. *Scr
 | `app.js` | behaviour only: pure functions (unit-tested) first, then one block per page |
 | `styles.css` | design tokens and components (see `DESIGN.md`; v1.0 history in `docs/specs/DESIGN_SPEC.md`) |
 | `tests.js` / `runner.js` / `tests.html` | in-browser acceptance and unit tests |
-| `checks/` | scripts that repeat the browser checks: cases, 288 combinations, touch, states and contrast. See `checks/README.md` |
+| `checks/` | scripts that repeat the browser checks: combinations, "Did it work?", touch, sizes, states and contrast. See `checks/README.md` |
 | `docs/specs/` | design and functional specifications (v1.0 target), with implementation notes at the end |
 | `docs/adr/` | architecture decisions ADR-001 to ADR-004 |
 

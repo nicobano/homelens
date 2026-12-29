@@ -1,4 +1,4 @@
-# HomeLens · design system (v2.2, "home condition report")
+# HomeLens · design system (v3.6, "home condition report")
 
 Redesign of v1.0. Tokens live in `styles.css` §1.
 
@@ -72,3 +72,9 @@ No inline styles (CSP), every test hook id, status never by colour alone, 48 px 
 - One column up to 64rem (1024 px). The help column appears only when there is room for it beside the cards.
 - While an error is shown, the save bar of the phone is part of the page and covers nothing.
 - What a copy button did is said right after that button.
+
+## v3.6 amendments
+- After the steps, the question "Did it work?" comes straight after the title, and it is the only main button.
+- Green is for a home where every device is done **and checked**. Until then the icon is a clock or a question mark.
+- The limit ("HomeLens cannot see your devices...") stands under the title of every checked result.
+- The yellow dashed edge is kept for what is simulated.

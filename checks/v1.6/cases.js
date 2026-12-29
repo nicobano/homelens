@@ -1,6 +1,6 @@
 // The scripted cases of the portfolio (Appendix D). It prints what each page said, so a person can compare it with the expected result.
 // Usage: node cases.js [address] [width] [height]
-const { B, launch, openQuestion, openFolds } = require("./lib.js");
+const { B, launch, openQuestion, openFolds } = require("../lib.js");
 const W = Number(process.argv[3]) || 390,
   H = Number(process.argv[4]) || 844;
 const out = [];

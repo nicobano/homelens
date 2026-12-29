@@ -28,15 +28,17 @@ test("Entry: every sample household can be chosen", async (app) => {
   expect(app.all("input[name=household]").length).toBe(HOUSEHOLDS.length);
 });
 
-test("Error: checking without choosing a household shows an error and moves focus to it", async (app) => {
-  // Given I am on the start page
+test("Error: checking without a chosen home shows an error and moves focus to it", async (app) => {
+  // Given I am on the start page and, somehow, no home is chosen
   await app.open("index.html");
-  // When I press the button without choosing
+  app.all("input[name=household]").forEach((r) => (r.checked = false));
+  // When I press the button
   await app.click("button[type=submit]");
-  // Then I stay on the page, see the error summary, and focus is on it
+  // Then I stay on the page, see the error summary, focus is on it, and the question is open
   expect(app.page()).toBe("index.html");
   expect(app.text("#error-summary")).toContain(APP.errorChooseHousehold);
   expect(app.focused().id).toBe("error-summary");
+  expect(shown(app, "#households")).toBe(true);
 });
 
 // --- Find -------------------------------------------------------------------
@@ -78,7 +80,7 @@ test("Error: 'I've done the steps' without ticking a required step names the mis
   await app.click("button[type=submit]");
   expect(app.page()).toBe("fix.html");
   const req = CAM.steps.filter((s) => s.required).map((s, i) => i + 1);
-  expect(app.text("#error-summary")).toContain("Tick steps " + req.join(" and ") + " if you have done them");   // every missing step at once
+  expect(app.text("#error-summary")).toContain("Tick steps " + req.slice(0, -1).join(", ") + " and " + req[req.length - 1] + " if you have done them");   // every missing step at once
 });
 
 test("Security: a device name containing HTML is rejected and never added to the page", async (app) => {
@@ -99,16 +101,13 @@ test("Act: doing the steps gives me a confirmation and a reference, and focus mo
   await app.choose("#outcome-fixed");
   await app.click("button[type=submit]");
   expect(app.page()).toBe("done.html");
-  expect(app.text("#done-title")).toBe(CAM.name + " done. Living room TV still needs attention.");
+  expect(app.text("#done-title")).toBe(CAM.name + ": steps done. Did it work?");
   expect(app.text("#reference")).toMatch(/^HL-\d{5}$/);
   expect(app.focused().id).toBe("done-title");
 });
 
 test("Confirm: my device list remembers what I did", async (app) => {
-  await app.open("fix.html?id=" + CAM.id);
-  await tickRequired(app, CAM);
-  await app.choose("#outcome-fixed");
-  await app.click("button[type=submit]");
+  await saveFix(app, CAM, "fixed");
   await app.open("network.html?h=" + H1.id);
   expect(app.text("#attention-count")).toBe(attention(FLAGGED.length - 1));
   expect(app.all("#answered .tag-fixed").length).toBe(1);            // under "What you did"
@@ -150,6 +149,10 @@ const saveFix = async (app, device, outcome) => {
   if (outcome === "fixed") await tickRequired(app, device);
   await app.choose("#outcome-" + outcome);
   await app.click("button[type=submit]");
+  if (outcome === "fixed") {                                           // and the person saw that it worked (v3.0)
+    await app.choose("#worked-yes");
+    await app.click("#worked-form button");
+  }
 };
 const ALL_FLAGGED = HOUSEHOLDS.flatMap((h) => h.devices.filter((d) => d.state === "attention"));
 
@@ -245,7 +248,7 @@ test("T-20 Confirm: the simulated re-check reports no unusual activity; a failed
   await saveFix(app, CAM, "fixed");
   await app.open("done.html?id=" + CAM.id);
   await wait(50);
-  expect(app.text("#recheck")).toContain("does not prove that the device is safe");
+  expect(app.text("#recheck")).toBe(CAM.worked.signal);
   expect(app.all("#recheck .tag-ok").length).toBe(0);
   expect(typeof SAVED().devices[CAM.id].recheckedAt).toBe("string");
   // T-20b
@@ -301,7 +304,7 @@ test("T-25 Unit: storage check and the no-storage fallback link", async (app) =>
   await app.open("index.html");
   expect(W().storageAvailable({ setItem() { throw new Error("blocked"); }, removeItem() {} })).toBe(false);
   expect(W().storageAvailable(W().localStorage)).toBe(true);
-  expect(JSON.stringify(W().parseFallbackResult("cam1", "#outcome=fixed&ref=HL-12345&done=s1,s2"))).toBe(JSON.stringify({ outcome: "fixed", ref: "HL-12345", steps: ["s1", "s2"] }));
+  expect(JSON.stringify(W().parseFallbackResult("cam1", "#outcome=fixed&ref=HL-12345&done=s5,s1,s2&worked=yes"))).toBe(JSON.stringify({ outcome: "fixed", ref: "HL-12345", steps: ["s5", "s1", "s2"], worked: "yes" }));
   expect(W().parseFallbackResult("cam1", "#outcome=fixed&ref=HL-12345&done=s1")).toBe(null);          // "done" with a step missing
   expect(W().parseFallbackResult("cam1", "#outcome=hacked&ref=HL-12345")).toBe(null);
 });
@@ -353,8 +356,8 @@ test("T-31 Unit: firstMissingStep counts required steps only", async (app) => {
   await app.open("index.html");
   const f = W().firstMissingStep;
   expect(f(CAM, [])).toBe(0);
-  expect(f(CAM, ["s1"])).toBe(1);
-  expect(f(CAM, ["s1", "s2"])).toBe(-1);
+  expect(f(CAM, ["s5"])).toBe(1);
+  expect(f(CAM, ["s5", "s1", "s2"])).toBe(-1);
 });
 
 test("T-32 Unit: validateFix returns errors in the right order", async (app) => {
@@ -383,10 +386,10 @@ test("T-34 Unit: references always look like HL-12345", async (app) => {
 test("T-35 Unit: householdSummary counts open, fixed and expected separately", async (app) => {
   await app.open("index.html");
   const f = (s) => JSON.stringify(W().householdSummary(H1, s));
-  expect(f({})).toBe(JSON.stringify({ total: 9, flagged: 2, open: 2, fixed: 0, expected: 0 }));
-  expect(f({ cam1: { outcome: "fixed" } })).toBe(JSON.stringify({ total: 9, flagged: 2, open: 1, fixed: 1, expected: 0 }));
-  expect(f({ cam1: { teachBack: {} } })).toBe(JSON.stringify({ total: 9, flagged: 2, open: 2, fixed: 0, expected: 0 }));
-  expect(f({ cam1: { outcome: "later" } })).toBe(JSON.stringify({ total: 9, flagged: 2, open: 2, fixed: 0, expected: 0 }));
+  expect(f({})).toBe(JSON.stringify({ total: 9, flagged: 2, open: 2, fixed: 0, expected: 0, unchecked: 0 }));
+  expect(f({ cam1: { outcome: "fixed" } })).toBe(JSON.stringify({ total: 9, flagged: 2, open: 1, fixed: 1, expected: 0, unchecked: 1 }));
+  expect(f({ cam1: { teachBack: {} } })).toBe(JSON.stringify({ total: 9, flagged: 2, open: 2, fixed: 0, expected: 0, unchecked: 0 }));
+  expect(f({ cam1: { outcome: "later" } })).toBe(JSON.stringify({ total: 9, flagged: 2, open: 2, fixed: 0, expected: 0, unchecked: 0 }));
 });
 
 test("T-36 Unit: checkTeachBack tells missing, right and wrong apart", async (app) => {
@@ -466,7 +469,7 @@ test("T-43 Act: ticks and the device name are still there when I come back later
   await app.open("fix.html?id=" + CAM.id);
   expect(app.find("#step-s1").checked).toBe(true);
   expect(app.find("#step-s2").checked).toBe(false);
-  expect(app.text("#steps-progress")).toContain("1 of 2");
+  expect(app.text("#steps-progress")).toContain("1 of 3");
   expect(app.find("#device-name").value).toBe("Jo's cam");
 });
 
@@ -508,23 +511,20 @@ test("T-47 Way back: I can change a saved answer", async (app) => {
 
 test("T-50 Honest: 'expected' on a risky device says the risk is still there, and is never shown in green", async (app) => {
   await saveFix(app, CAM, "expected");
-  expect(app.text("#recheck")).toBe(W().fill(APP.recheck.expectedRisk, { left: "2 steps are not done", risk: CAM.risk }));
+  expect(app.text("#recheck")).toBe(W().fill(APP.recheck.expectedRisk, { left: "3 steps are not done", risk: CAM.risk }));
   expect(app.all(".panel-success").length).toBe(0);
   await app.open("fix.html?id=" + CAM.id);              // steps done and expected: no advice to repeat them
   await tickRequired(app, CAM);
   await app.click("button[type=submit]");
-  expect(app.text("#recheck")).toBe(APP.recheck.expected);
-  await saveFix(app, TV, "fixed");
-  await app.open("network.html?h=" + H1.id);
-  expect(app.text("#all-resolved h2")).toBe(APP.allAnsweredTitle.replace("{household}", H1.name));
-  expect(app.all("#all-resolved.panel-success").length).toBe(0);
+  expect(app.text("#worked-form legend")).toBe(CAM.worked.question);   // asked like any other fix (v3.5)
+  expect(app.all(".panel-success").length).toBe(0);
 });
 
 test("T-108 Honest: when every step is done, the result and the list say that nothing is left, and never in green", async (app) => {
   await saveFix(app, CAM, "fixed");
   expect(app.text("#household-progress").includes(APP.nothingLeft)).toBe(false);
   await saveFix(app, TV, "fixed");
-  expect(app.text("#done-title")).toContain("No required step is left");     // in the heading since v1.9, once only
+  expect(app.text("#done-title")).toBe("Both devices in Flat share are done and checked");
   expect(app.text("#household-progress").includes(APP.nothingLeft)).toBe(false);
   await app.open("network.html?h=" + H1.id);
   expect(app.text("#all-resolved")).toContain("does not prove");
@@ -547,8 +547,8 @@ test("T-48 Find: open devices come first, highest risk at the top", async (app) 
   await app.open("index.html");
   const f = (list, saved) => W().sortFlagged(list, saved).map((d) => d.risk).join(",");
   const mixed = [TV, CAM, findDeviceIn("spk2")];
-  expect(f(mixed, {})).toBe("High,Medium,Low");
-  expect(f(mixed, { spk2: { outcome: "fixed" } })).toBe("Medium,Low,High");
+  expect(f(mixed, {})).toBe("High,High,Low");
+  expect(f(mixed, { spk2: { outcome: "fixed" } })).toBe("High,Low,High");
 });
 
 test("T-49 Data: every numbered step names the public advice it follows, and the fix page links to it", async (app) => {
@@ -578,7 +578,7 @@ const chooseBlocked = async (app, device, reason, step) => {
 
 test("T-52 Entry: the journey starts from the provider's message, which does not name the device", async (app) => {
   await app.open("index.html");
-  expect(app.text("#alert")).toContain(APP.alertText);
+  expect(app.text("#alert")).toContain(HOUSEHOLDS[0].alert);
   expect(app.text("#alert")).toContain(APP.alertLabel);
   ALL_FLAGGED.forEach((d) => expect(app.text("#alert").includes(d.name)).toBe(false));
 });
@@ -613,8 +613,9 @@ test("T-54 Act: for every step and every reason, the message holds what the help
 });
 
 test("T-55 Act: with one step left the page does not ask which one; with none left it says so", async (app) => {
-  const [first, second] = CAM.steps.filter((s) => s.required);
+  const [zero, first, second] = CAM.steps.filter((s) => s.required);
   await app.open("fix.html?id=" + CAM.id);
+  await pick(app, "#step-" + zero.id);
   await pick(app, "#step-" + first.id);
   await pick(app, "#outcome-blocked");
   expect(app.find("#blocked-step-group").hidden).toBe(true);
@@ -622,8 +623,8 @@ test("T-55 Act: with one step left the page does not ask which one; with none le
   await app.click("button[type=submit]");
   expect(app.text("#ask-text").includes(first.short)).toBe(false);
   expect(app.text("#ask-text")).toContain(second.short);
-  expect(W().validateFix(CAM, "blocked", [first.id, second.id], "", "person", "s1")[0].text).toBe(APP.errorNothingLeft);
-  expect(W().validateFix(CAM, "later", [first.id, second.id], "")[0].text).toBe(APP.errorNothingLeft);
+  expect(W().validateFix(CAM, "blocked", [zero.id, first.id, second.id], "", "person", "s1")[0].text).toBe(APP.errorNothingLeft);
+  expect(W().validateFix(CAM, "later", [zero.id, first.id, second.id], "")[0].text).toBe(APP.errorNothingLeft);
 });
 
 test("T-56 Way back: a device that is not finished links back to its steps, and stays open", async (app) => {
@@ -666,10 +667,10 @@ test("T-60 Unit: above Low risk, only ticked steps take a device off the list", 
   await app.open("index.html");
   const f = W().isOpen;
   expect(f(CAM, { outcome: "expected" })).toBe(true);
-  expect(f(CAM, { outcome: "expected", steps: ["s1", "s2"] })).toBe(false);
+  expect(f(CAM, { outcome: "expected", steps: ["s5", "s1", "s2"] })).toBe(false);
   expect(f(TV, { outcome: "expected" })).toBe(false);
   expect(f(CAM, { outcome: "blocked", reason: "person" })).toBe(true);
-  expect(f(CAM, { outcome: "fixed", steps: ["s1", "s2"] })).toBe(false);
+  expect(f(CAM, { outcome: "fixed", steps: ["s5", "s1", "s2"] })).toBe(false);
 });
 
 // ==========================================================================
@@ -767,8 +768,7 @@ test("T-71 Honest result: ticking the last step after 'later' asks for a new ans
   await saveFix(app, CAM, "later");
   const ref = app.text("#reference");
   await app.open("fix.html?id=" + CAM.id);
-  await pick(app, "#step-s1");
-  await pick(app, "#step-s2");
+  for (const id of ["s5", "s1", "s2"]) await pick(app, "#step-" + id);
   await app.open("network.html?h=" + H1.id);
   expect(app.all("#flagged .tag-later").length).toBe(0);
   await saveFix(app, CAM, "fixed");
@@ -831,9 +831,10 @@ test("T-77 Act: ticks in the address are ignored when the browser can save", asy
 });
 
 test("T-78 Way on: a finished device looks finished", async (app) => {
-  await saveFix(app, CAM, "fixed");
+  await doSteps(app, CAM);
+  await answerWorked(app, "yes");
   await app.open("device.html?id=" + CAM.id);
-  expect(app.text("#finished-note")).toContain("steps done");
+  expect(app.text("#finished-note")).toContain("done and checked");
   expect(app.all(".progress li:nth-child(4).is-done").length).toBe(1);
   expect(app.all("#fix-link").length).toBe(0);
 });
@@ -870,7 +871,7 @@ test("T-81 Honest: every page shows the same progress for the same answers", asy
 
 test("T-82 Way on: the result page has one main button, in the panel, for every answer", async (app) => {
   for (const [save, id] of [[() => saveFix(app, CAM, "later"), "back-steps"], [() => chooseBlocked(app, CAM, "setting"), "ask-copy"],
-    [() => saveFix(app, CAM, "expected"), "back-steps"], [() => saveFix(app, CAM, "fixed"), "next-device"], [() => saveFix(app, TV, "fixed"), "back-network"]]) {
+    [() => saveFix(app, CAM, "expected"), "back-steps"], [() => saveFix(app, CAM, "fixed"), "next-device"], [() => saveFix(app, TV, "fixed"), "record-copy"]]) {
     await save();
     expect(app.all("#main-action .button-primary").map((a) => a.id).join()).toBe(id);
   }
@@ -954,6 +955,7 @@ test("T-90 Act: 'I can't do one of the steps' brings its next question into view
 test("T-91 Act: ticking the last step chooses 'done' and says so; taking it away clears it", async (app) => {
   await app.open("fix.html?id=" + CAM.id);
   await pick(app, "#outcome-expected");
+  await pick(app, "#step-s5");
   await pick(app, "#step-s1");
   expect(app.find("#outcome-expected").checked).toBe(true);
   await pick(app, "#step-s2");
@@ -966,9 +968,10 @@ test("T-91 Act: ticking the last step chooses 'done' and says so; taking it away
 
 test("T-92 Find: a device with some steps ticked says how many, and one with only the answer missing opens at the answer", async (app) => {
   await app.open("fix.html?id=" + CAM.id);
+  await pick(app, "#step-s5");
   await pick(app, "#step-s1");
   await app.open("network.html?h=" + H1.id);
-  expect(app.text("#flagged .device")).toContain("1 of 2 steps ticked");
+  expect(app.text("#flagged .device")).toContain("2 of 3 steps ticked");
   await app.open("fix.html?id=" + CAM.id);
   await pick(app, "#step-s2");
   await app.open("network.html?h=" + H1.id);
@@ -996,11 +999,13 @@ test("T-95 Screen reader: a hint is part of its label, so it is said once; the d
   expect(app.all(".progress-num:not([aria-hidden])").filter((n) => n.textContent.trim()).length).toBe(0);
 });
 
-test("T-96 Confirm: 'expected' with every step ticked can still be changed from the result", async (app) => {
+test("T-96 Confirm: 'expected' with every step ticked asks the question, and the answer can still be changed", async (app) => {
   await app.open("fix.html?id=" + CAM.id);
   await tickRequired(app, CAM);
   await app.choose("#outcome-expected");
   await app.click("button[type=submit]");
+  await answerWorked(app, "yes");
+  await app.open("device.html?id=" + CAM.id);
   await app.click("#change-answer");
   expect(app.page()).toBe("fix.html");
 });
@@ -1031,22 +1036,23 @@ test("T-98 Act: the question names the step, and choosing it for the user clears
 
 test("T-99 Act: every step ticked and no answer saved: the answer is there when the page opens again", async (app) => {
   await app.open("fix.html?id=" + CAM.id);
-  for (const s of ["s1", "s2"]) await pick(app, "#step-" + s);
+  for (const s of ["s5", "s1", "s2"]) await pick(app, "#step-" + s);
   await app.open("fix.html?id=" + CAM.id);
   expect(app.find("#outcome-fixed").checked).toBe(true);
   expect(app.text("#answer-dropped")).toBe(APP.answerAuto);
 });
 
-test("T-100 Entry: work left halfway has a way back from the start page, and none when all is done", async (app) => {
+test("T-100 Entry: work left halfway has a way back from the start page, and says so when all is done", async (app) => {
   await app.open("index.html");
   expect(app.find("#carry-on").hidden).toBe(true);
   await saveFix(app, CAM, "fixed");
   await app.open("index.html");
   expect(app.text("#carry-on")).toBe("Carry on with " + H1.name + ": 1 device left");
+  expect(app.find("#carry-on").hidden).toBe(false);
   expect(app.find("#carry-on a").getAttribute("href")).toBe("network.html?h=" + H1.id);
   await saveFix(app, TV, "fixed");
   await app.open("index.html");
-  expect(app.find("#carry-on").hidden).toBe(true);
+  expect(app.text("#carry-on")).toBe(APP.homeFinished.replace("{household}", H1.name));
 });
 
 test("T-101 Act: every required step says how to do it, outside the label of its tick box", async (app) => {
@@ -1100,7 +1106,7 @@ test("T-106 Confirm: the result says what to read out on the phone, with the ste
   await app.choose("#step-s1");
   await pick(app, "#outcome-later");
   await app.click("button[type=submit]");
-  expect(app.text("#record")).toContain("Kitchen speaker (reference " + app.text("#reference") + "). What is wrong: " + SPK.cause + " Done: " + SPK.steps[0].short + ". Not done: " + SPK.steps[1].short);
+  expect(app.text("#record")).toContain("Kitchen speaker (reference " + app.text("#reference") + "). Risk at the check: High. What is wrong: " + SPK.cause + " Done: " + SPK.steps[0].short + ". Not done: " + SPK.steps[1].short);
   await app.open("fix.html?id=spk2");             // the name the user gave is the name to read out, and a risky device waits switched off (I-73, I-74)
   expect(app.text("#meanwhile")).toContain("switched off");
   app.find("#device-name").value = "My speaker";
@@ -1126,8 +1132,9 @@ test("T-109 Act: extra tips are folded, and the save button stays in view only w
   expect(app.text("#extra summary")).toContain("optional");
   const bar = () => app.find("#fix-form").classList.contains("has-answer");
   expect(bar()).toBe(false);
+  await pick(app, "#step-s5");
   await pick(app, "#step-s1");
-  expect(bar()).toBe(false);                      // one tick is not an answer yet
+  expect(bar()).toBe(false);                      // two ticks are not an answer yet
   await pick(app, "#step-s2");
   expect(bar()).toBe(true);                       // the last tick answers the question
   await app.click("#step-s2");                    // a tick taken away takes the answer with it
@@ -1140,7 +1147,7 @@ test("T-110 Confirm: the last page has one record for the whole home, open devic
   const TV = FLAGGED[1];
   await saveFix(app, CAM, "fixed");
   expect(app.all("#record-list li").length).toBe(FLAGGED.length);
-  expect(app.text("#record-list li:first-child")).toContain(TV.name + ". What is wrong: " + TV.cause + " Not done: " + TV.steps[0].short);   // not started yet: it is in the record too
+  expect(app.text("#record-list li:first-child")).toContain(TV.name + ". Risk at the check: Low. What is wrong: " + TV.cause + " Not done: " + TV.steps[0].short);   // not started yet: it is in the record too
   expect(app.text("#record-list li:last-child")).toContain(CAM.name);
   await saveFix(app, TV, "fixed");
   expect(/Not done/.test(app.text("#record-list"))).toBe(false);
@@ -1181,7 +1188,7 @@ test("T-114 Act: ticking one more step keeps the answer 'later' while a step is 
 });
 
 test("T-115 Confirm: 'expected' says to do the steps only while a step is left", async (app) => {
-  const left = APP.nextSteps.expected.slice(-1)[0], done = APP.nextSteps.expectedDone.slice(-1)[0];
+  const left = APP.nextSteps.expected.slice(-1)[0];
   const TV = FLAGGED[1];
   await app.open("fix.html?id=" + TV.id);
   await pick(app, "#outcome-expected");
@@ -1191,7 +1198,7 @@ test("T-115 Confirm: 'expected' says to do the steps only while a step is left",
   await pick(app, "#step-s1");
   await pick(app, "#outcome-expected");
   await app.click("button[type=submit]");
-  expect(app.text("#next")).toContain(done);
+  expect(app.text("#worked-form legend")).toBe(TV.worked.question);
   expect(app.text("#next").includes(left)).toBe(false);
 });
 
@@ -1333,7 +1340,7 @@ test("T-132 Confirm: the main button can be seen, and there is no 'next device' 
   expect(app.find("#next-device").hidden).toBe(false);
   await saveFix(app, FLAGGED[1], "fixed");
   expect(app.find("#next-device").hidden).toBe(true);
-  expect(app.find("#main-action .button").id).toBe("back-network");
+  expect(app.find("#main-action .button").id).toBe("record-copy");
 });
 
 test("T-133 Act: the question names the step only when there is more than one", async (app) => {
@@ -1353,9 +1360,10 @@ test("T-134 Check: after a right answer the question is closed", async (app) => 
   expect(app.find("#teachback-intro").hidden).toBe(true);
 });
 
-test("T-135 Entry: no household is chosen in advance, and stopping a check hides its progress", async (app) => {
+test("T-135 Entry: the home that got the message is ready to check, and stopping a check hides its progress", async (app) => {
   await app.open("index.html");
-  expect(app.all("input[name=household]:checked").length).toBe(0);
+  expect(app.find("input[name=household]:checked").value).toBe(H1.id);
+  expect(app.text("#sample-home")).toContain(H1.name);
   window.HL_TEST.fastScan = false;
   window.HL_TEST.scanStepMs = 400;
   try {
@@ -1489,6 +1497,7 @@ test("T-147 Act: 'I can't do one of the steps' says that it asks which step only
   expect(hint().includes("which step")).toBe(false);
   await app.open("fix.html?id=" + CAM.id);                                      // two steps
   expect(hint()).toContain("which step");
+  app.find("#step-s5").click();
   app.find("#step-s1").click();                                                 // one step left
   expect(hint().includes("which step")).toBe(false);
 });
@@ -1511,42 +1520,43 @@ test("T-149 Entry: the households with a problem say that they got the alert (I-
 // v1.7: the heading of the result names the device that is still open (I-104)
 test("T-150 Confirm: after one device, the heading and the page title name the one still open, in both orders", async (app) => {
   await saveFix(app, CAM, "fixed");
-  expect(app.text("#done-title")).toBe("Hallway camera done. Living room TV still needs attention.");
+  expect(app.text("#done-title")).toBe("Hallway camera: done and checked. Living room TV still needs attention.");
   expect(app.doc.title).toContain("Living room TV still needs attention");
   app.reset();
   await saveFix(app, TV, "fixed");
-  expect(app.text("#done-title")).toBe("Living room TV done. Hallway camera still needs attention.");
+  expect(app.text("#done-title")).toBe("Living room TV: done and checked. Hallway camera still needs attention.");
   expect(app.doc.title).toContain("Hallway camera still needs attention");
 });
 
 test("T-151 Confirm: after the last device, the heading names no other device", async (app) => {
   await saveFix(app, TV, "fixed");
   await saveFix(app, CAM, "fixed");
-  expect(app.text("#done-title")).toBe("Hallway camera done. No required step is left in Flat share.");
+  expect(app.text("#done-title")).toBe("Both devices in Flat share are done and checked");
 });
 
 test("T-152 Confirm: a device left for later is still open in the heading, and only 'fixed' gets the new heading", async (app) => {
   await saveFix(app, TV, "later");
   expect(app.text("#done-title")).toBe("Not fixed yet: Living room TV");
   await saveFix(app, CAM, "fixed");
-  expect(app.text("#done-title")).toBe("Hallway camera done. Living room TV still needs attention.");
+  expect(app.text("#done-title")).toBe("Hallway camera: done and checked. Living room TV still needs attention.");
 });
 
 test("T-153 Unit: the heading uses the names given, and a number when two or more are open", async (app) => {
   await app.open("index.html");
-  const title = (outcome, open) => W().resultTitle(CAM, { outcome }, "Front door cam", open);
-  expect(title("fixed", ["Old telly"])).toBe("Front door cam done. Old telly still needs attention.");
-  expect(title("fixed", ["A", "B"])).toBe("Front door cam done. 2 devices still need attention.");
-  expect(title("fixed", [])).toBe("Steps done: Front door cam");
-  expect(title("expected", ["Old telly"])).toBe("Front door cam marked as expected");
+  const title = (outcome, open) => W().resultTitle(CAM, { outcome, worked: "yes" }, "Front door cam", open);
+  expect(title("fixed", ["Old telly"])).toBe("Front door cam: done and checked. Old telly still needs attention.");
+  expect(title("fixed", ["A", "B"])).toBe("Front door cam: done and checked. 2 devices still need attention.");
+  expect(title("fixed", [])).toBe("Front door cam: done and checked");
+  expect(title("expected", ["Old telly"])).toBe("Not fixed: Front door cam, marked as expected");
 });
 
 // v1.8: two pieces of NCSC advice as optional steps (I-106, I-107)
-test("T-154 Act: the camera tips say when to reset it, and to do steps 1 and 2 afterwards", async (app) => {
+test("T-154 Act: the camera is reset first, and only then gets a new password", async (app) => {
   await app.open("fix.html?id=" + CAM.id);
-  const tip = app.all("#extra-steps li").map((li) => li.textContent).find((t) => t.includes("reset it first"));
-  expect(tip).toContain("If you think someone else controls the camera");
-  expect(tip).toContain("Then do steps 1 and 2");
+  const steps = app.all("#steps .choice").map((x) => x.textContent);
+  expect(steps[0]).toContain("Reset the camera");                       // required since v3.0: the evidence points to a stranger
+  expect(steps[1]).toContain("password");
+  expect(app.all("#extra-steps li").some((li) => li.textContent.includes("eset"))).toBe(false);
 });
 
 test("T-155 Act: the speaker tips add port forwarding, and what may stop working", async (app) => {
@@ -1558,10 +1568,10 @@ test("T-155 Act: the speaker tips add port forwarding, and what may stop working
 
 test("T-156 Confirm: the new tips do not change what counts as finished", async (app) => {
   const spk = findDeviceIn("spk2");
-  expect(CAM.steps.filter((s) => s.required).length).toBe(2);
+  expect(CAM.steps.filter((s) => s.required).length).toBe(3);
   expect(spk.steps.filter((s) => s.required).length).toBe(3);
   await saveFix(app, spk, "fixed");
-  expect(app.text("#done-title")).toContain("Kitchen speaker done.");
+  expect(app.text("#done-title")).toContain("Kitchen speaker: done and checked.");
   await app.open("network.html?h=h2");
   expect(app.all("#flagged .tag-attention").length).toBe(1);
 });
@@ -1610,10 +1620,10 @@ test("T-160 Confirm: the page says who to send the message to", async (app) => {
 test("T-161 Confirm: the heading says that the home is finished only when every required step is ticked", async (app) => {
   await saveFix(app, TV, "expected");                                 // Low risk: off the list, but its step is not done
   await saveFix(app, CAM, "fixed");
-  expect(app.text("#done-title")).toBe("Steps done: Hallway camera");
+  expect(app.text("#done-title")).toBe("Hallway camera: done and checked");
   await saveFix(app, TV, "fixed");
-  expect(app.text("#done-title")).toBe("Living room TV done. No required step is left in Flat share.");
-  expect(app.doc.title).toContain("No required step is left in Flat share");
+  expect(app.text("#done-title")).toBe("Both devices in Flat share are done and checked");
+  expect(app.doc.title).toContain("Both devices in Flat share are done and checked");
 });
 
 // --- v2.0: shorter pages on a phone. The test frame is 390 px wide ------------
@@ -1775,6 +1785,7 @@ test("T-175 Act: on a phone the fold names the sources, and 'I expected this' al
 
 test("T-176 Error: after a missed step the save bar does not cover it, and it comes back with the last tick", async (app) => {
   await app.open("fix.html?id=" + CAM.id);
+  await pick(app, "#step-s5");
   await pick(app, "#step-s1");
   await pick(app, "#outcome-fixed");
   await app.click("button[type=submit]");
@@ -1820,8 +1831,348 @@ test("T-180 Entry: the check is announced at the start and at the end, not at ea
   expect(app.find("#scan-error").getAttribute("role")).toBe("alert");
 });
 
-test("T-181 Entry: the demo controls have the same name on a phone, outside any other fold", async (app) => {
+test("T-181 Entry: one fold holds the demo options, with the same name on a phone", async (app) => {
   await app.open("index.html");
-  expect(app.text("#demo-controls > summary")).toBe(APP.demoControlsTitle);
-  expect(app.find("#demo-controls").parentElement.closest("details")).toBe(null);
+  expect(app.all("#start-form details").length).toBe(1);                 // one fold for the demo, so that no two sound alike
+  expect(app.find("#demo-controls").closest("details").id).toBe("other-homes");
+});
+
+// --- v3.0 and v3.1: "Did it work?" The result depends on what the person saw --------------------
+const doSteps = async (app, device) => {                                // the steps only, without the check
+  await app.open("fix.html?id=" + device.id);
+  await tickRequired(app, device);
+  await app.choose("#outcome-fixed");
+  await app.click("button[type=submit]");
+};
+const answerWorked = async (app, value) => {
+  await app.choose("#worked-" + value);
+  await app.click("#worked-form button");
+};
+
+test("T-182 Worked: after the steps the page asks for something the person can see, and claims nothing yet", async (app) => {
+  await doSteps(app, CAM);
+  expect(app.text("#worked-form legend")).toBe(CAM.worked.question);
+  expect(app.text("#worked-how")).toBe(CAM.worked.how);
+  expect(app.all("#worked-form input").length).toBe(3);
+  expect(app.all("#worked-form input:checked").length).toBe(0);
+  expect(app.find("#main-action").hidden).toBe(true);                  // one thing to do: answer
+  expect(app.text("#record")).toContain(APP.recordUnchecked);
+});
+
+test("T-183 Error: saving the check without an answer says so and moves focus to the message", async (app) => {
+  await doSteps(app, CAM);
+  await app.click("#worked-form button");
+  expect(app.text("#error-summary")).toContain(APP.errorWorked);
+  expect(app.focused().id).toBe("error-summary");
+  expect(SAVED().devices[CAM.id].worked === undefined || SAVED().devices[CAM.id].worked === null).toBe(true);
+});
+
+test("T-184 Worked: 'yes, it worked' says whose result it is, and shows the provider's signal apart", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "yes");
+  await wait(50);
+  expect(app.text("#done-title")).toContain("done and checked");
+  expect(app.text("#worked-result")).toContain("This is your result");
+  expect(app.text("#recheck")).toBe(CAM.worked.signal);
+  expect(app.text("#record")).toContain("Checked by you: " + CAM.worked.yes.seen);
+});
+
+test("T-185 Worked: 'it did not work' opens the device again and takes back one tick, on every page", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "no");
+  expect(app.text("#done-title")).toContain("Not fixed yet");
+  expect(app.text("#back-steps")).toBe("Do step 2 again");
+  expect(app.all("#recheck.recheck-sim").length).toBe(0);              // no provider signal that could sound like good news
+  expect(app.text("#household-progress")).toContain("0 of 2");
+  await app.open("network.html?h=" + H1.id);
+  expect(app.text("#still-open")).toContain(APP.status.fixedFailed);
+  await app.open("fix.html?id=" + CAM.id);
+  expect(app.find("#step-s1").checked).toBe(false);
+  expect(app.find("#step-s5").checked && app.find("#step-s2").checked).toBe(true);
+  expect(app.all("input[name=outcome]:checked").length).toBe(0);
+});
+
+test("T-186 Worked: doing the step again asks again, and a second check can succeed", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "no");
+  await app.open("fix.html?id=" + CAM.id);
+  await pick(app, "#step-s1");
+  await app.click("button[type=submit]");
+  expect(app.text("#worked-form legend")).toBe(CAM.worked.question);
+  await answerWorked(app, "yes");
+  expect(app.text("#done-title")).toContain("done and checked");
+});
+
+test("T-187 Worked: 'I can't check now' is never shown as checked, in the heading, the record or the list", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "later");
+  expect(app.text("#done-title")).toBe("Hallway camera: steps done, not checked yet");
+  expect(app.text("#worked-result")).toContain(CAM.worked.how);
+  await saveFix(app, TV, "fixed");
+  expect(app.find("#result").classList.contains("is-finished")).toBe(false);
+  await app.open("network.html?h=" + H1.id);
+  expect(app.text("#all-resolved")).toContain("Not checked yet: Hallway camera");
+  expect(app.text("#check-count")).toBe("1 device still to check");
+  expect(app.text("#answered").includes("Hallway camera")).toBe(false);                         // not under "What you did" until somebody has looked
+  const card = app.all("#to-check .device").find((x) => x.textContent.includes("Hallway camera"));
+  expect(card.textContent).toContain(APP.status.fixedUnchecked);
+  expect(card.getAttribute("href")).toContain("done.html");            // straight to the question
+});
+
+test("T-188 Worked: a check left for later can be done later", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "later");
+  await app.click("#worked-again");
+  expect(app.text("#worked-form legend")).toBe(CAM.worked.question);
+});
+
+test("T-189 Unit: every flagged device has a check, and its failed answer points to a required step", async (app) => {
+  const all = HOUSEHOLDS.flatMap((h) => h.devices).filter((d) => d.state === "attention");
+  expect(all.length).toBe(4);
+  for (const d of all) {
+    expect(!!(d.worked.question && d.worked.how && d.worked.yes.seen && d.worked.no.seen && d.worked.signal)).toBe(true);
+    expect(d.steps.some((x) => x.required && x.id === d.worked.no.step)).toBe(true);
+  }
+});
+
+test("T-190 Robust: a damaged or misplaced check answer is dropped", async (app) => {
+  await app.open("index.html");
+  expect(W().cleanRecord({ outcome: "fixed", ref: "HL-12345", worked: "hacked" }).worked).toBe(undefined);
+  expect(W().cleanRecord({ outcome: "later", ref: "HL-12345", worked: "yes" }).worked).toBe(undefined);
+  expect(W().cleanRecord({ outcome: "fixed", ref: "HL-12345", worked: "no" }).worked).toBe("no");
+});
+
+test("T-191 Confirm: the record says when it was written and the risk of each device", async (app) => {
+  await saveFix(app, CAM, "fixed");
+  expect(app.text("#record-date")).toMatch(/^Written on \d{1,2} \w+ \d{4}/);
+  expect(app.text("#record-list li:last-child")).toContain("Risk at the check: " + CAM.risk);
+});
+
+test("T-192 Entry: the page opens on the message, and one press starts the check", async (app) => {
+  await app.open("index.html");
+  await app.click("#start-form button[type=submit]");
+  expect(app.page()).toBe("network.html");
+  expect(app.text("#page-title")).toContain(H1.name);
+});
+
+test("T-193 Worked: without a check the provider's signal waits, and the bar counts nothing yet", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "later");
+  await wait(50);
+  expect(app.text("#recheck")).toBe(APP.signalWaits);
+  expect(app.text("#household-progress")).toBe("Done and checked: 0 of 2 devices in Flat share. Still to check: 1. Still to fix: 1");
+  expect(app.find("#household-bar").value).toBe(0);
+  await app.click("#worked-again");
+  await answerWorked(app, "yes");
+  expect(app.find("#household-bar").value).toBe(1);
+  expect(app.text("#household-progress").toLowerCase().includes("still to check")).toBe(false);
+});
+
+test("T-194 Act: the help for the reset is open from the start, the rest is folded", async (app) => {
+  await app.open("fix.html?id=" + CAM.id);
+  expect(app.all(".how-to").map((x) => x.open).join()).toBe("true,false,false");
+  expect(app.text(".how-to p")).toContain("reset button");
+});
+
+test("T-195 Worked: one device unchecked and the other finished is not presented as the end", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "later");
+  await doSteps(app, TV);
+  await answerWorked(app, "yes");
+  expect(app.text("#done-title")).toBe("Living room TV: done and checked. Hallway camera is still to check.");
+  expect(app.text("#main-action .button-primary")).toBe("Check Hallway camera now");
+  await app.open("index.html");
+  expect(app.text("#carry-on")).toContain("1 device still to check");
+  await app.open("network.html?h=" + H1.id);
+  expect(app.text("#summary .lead")).toBe("1 device still to check");
+  expect(app.all("#attention-count").length).toBe(0);
+  expect(app.all(".progress li:nth-child(4).is-done").length).toBe(0);
+  await app.click("#to-check a");
+  expect(app.text("#worked-form legend")).toBe(CAM.worked.question);   // straight to the question
+  await answerWorked(app, "yes");
+  expect(app.text("#done-title")).toBe("Both devices in Flat share are done and checked");
+});
+
+test("T-196 Worked: before anyone has looked, nothing speaks of the fault in the past", async (app) => {
+  await doSteps(app, CAM);
+  expect(app.text("#cause")).toBe("What Brightline found: " + CAM.cause);
+  expect(app.find("#next-device").hidden).toBe(true);                  // one question first
+  await answerWorked(app, "later");
+  expect(app.text("#record-list")).toContain("What Brightline found: " + CAM.cause);
+  await app.click("#worked-again");
+  await answerWorked(app, "yes");
+  expect(app.text("#cause")).toBe("What was wrong: " + CAM.cause);
+});
+
+test("T-197 Start: a device not checked and another still open are both counted", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "later");
+  await app.open("index.html");
+  expect(app.text("#carry-on")).toBe("Carry on with Flat share: 1 device left, 1 still to check");
+});
+
+test("T-198 Worked: while the question is open, no second button offers to open it", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "later");
+  await app.open("done.html?id=" + CAM.id + "&check=1");
+  expect(app.text("#worked-form legend")).toBe(CAM.worked.question);
+  expect(app.all("#worked-again").length).toBe(0);
+});
+
+test("T-199 Worked: the result says which step the check proves, and what rests on the person's word", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "yes");
+  expect(app.text("#worked-result")).toContain("Your check covers step 2. For steps 1 and 3, HomeLens has only your word.");
+});
+
+test("T-200 Entry: the message names the kinds of device in that home, and a quiet home has no message", async (app) => {
+  await app.open("index.html");
+  expect(app.text("#alert blockquote")).toContain("A camera and a TV");
+  await pick(app, "#household-h2");
+  expect(app.text("#alert blockquote")).toContain("A speaker and a smart plug");
+  await pick(app, "#household-h3");
+  expect(app.text("#alert blockquote")).toBe(APP.noAlertText);
+  expect(app.find("#real-message").hidden).toBe(true);
+});
+
+test("T-201 Find: the page title counts what is still to check when no device is open", async (app) => {
+  for (const d of [CAM, HOUSEHOLDS[0].devices.find((x) => x.id === "tv1")]) { await doSteps(app, d); await answerWorked(app, "later"); }
+  await app.open("network.html?h=h1");
+  expect(app.doc.title).toContain("Flat share: 2 devices still to check");
+});
+
+test("T-202 Check: the evidence says who saw it and what nobody saw", async (app) => {
+  await app.open("device.html?id=" + CAM.id);
+  expect(app.text("#seen-source")).toContain("Brightline's check of your network traffic");
+});
+
+test("T-203 Check: steps done but not checked does not look finished on the page of the device", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "later");
+  await app.open("device.html?id=" + CAM.id);
+  expect(app.text("#action h2")).toBe("Steps done, not checked");
+  expect(app.all(".progress li")[3].classList.contains("is-done")).toBe(false);
+  expect(app.find("#check-now").getAttribute("href")).toContain("check=1");
+  await app.click("#check-now");
+  await answerWorked(app, "yes");
+  await app.open("device.html?id=" + CAM.id);
+  expect(app.text("#action h2")).toBe("Done and checked");
+  expect(app.all("#check-now").length).toBe(0);
+});
+
+test("T-204 Worked: 'Do step 2 again' leads to step 2 itself", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "no");
+  await app.click("#back-steps");
+  await wait(80);
+  expect(app.doc.activeElement.id).toBe("step-" + CAM.worked.no.step);
+});
+
+test("T-205 Worked: with nothing left to fix, checking is the main button, and the next steps fit the state", async (app) => {
+  await doSteps(app, TV);
+  await answerWorked(app, "yes");
+  await doSteps(app, CAM);
+  expect(app.text("#next")).toContain(APP.nextSteps.fixedAsk[0]);
+  await answerWorked(app, "later");
+  expect(app.find("#main-action .button-primary").id).toBe("worked-again");
+  expect(app.text("#next")).toContain(APP.nextSteps.fixedLater[0]);
+});
+
+test("T-206 Worked: the record and the last result keep the limit of each check", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "yes");
+  await doSteps(app, TV);
+  await answerWorked(app, "yes");
+  expect(app.text("#worked-result")).toContain("Hallway camera: On your word only: steps 1 and 3.");
+  expect(app.text("#record")).toContain("On your word only: steps 1 and 3.");
+});
+
+test("T-207 Expected: a Low risk that nobody fixed does not look finished", async (app) => {
+  await saveFix(app, TV, "expected");
+  expect(app.all(".progress li")[3].classList.contains("is-done")).toBe(false);
+  await app.open("network.html?h=h1");
+  expect(app.text("#expected-count")).toContain("not fixed");
+});
+
+test("T-208 Expected: with every step done, 'I expected this' does not skip the check or hide a failed one", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "no");
+  await app.open("fix.html?id=" + CAM.id);
+  for (const s of CAM.steps.filter((x) => x.required)) if (!app.find("#step-" + s.id).checked) await pick(app, "#step-" + s.id);
+  await pick(app, "#outcome-expected");
+  await app.click("#fix-form button[type=submit]");
+  expect(app.text("#worked-form legend")).toBe(CAM.worked.question);
+  expect(app.text("#household-progress")).toContain("Done and checked: 0 of 2");
+  await app.open("network.html?h=h1");
+  expect(app.text("#attention-count") + app.text("#check-count")).toContain("still to check");
+});
+
+test("T-209 Act: help for a ticked step is folded, and the failed step shows its own", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "no");
+  await app.click("#back-steps");
+  await wait(80);
+  expect(app.find("#how-" + CAM.worked.no.step).open).toBe(true);
+  expect(app.find("#how-s5").open).toBe(false);
+});
+
+test("T-210 Helper: the message for the person with the app also asks them to try the old password", async (app) => {
+  await app.open("fix.html?id=" + CAM.id);
+  await pick(app, "#outcome-blocked");
+  await pick(app, "#blocked-s1");
+  await pick(app, "#reason-person");
+  await app.click("#fix-form button[type=submit]");
+  expect(app.text("#ask-text")).toContain(CAM.worked.helper);
+  expect(app.text("#ask-text").includes("{")).toBe(false);
+});
+
+test("T-211 Worked: the question comes straight after the title, says where the old password is and speaks to a helper", async (app) => {
+  await doSteps(app, CAM);
+  const order = app.all("#result > *").map((x) => x.id);
+  expect(order.indexOf("recheck") < order.indexOf("cause")).toBe(true);
+  expect(app.text("#worked-helper")).toContain("label");
+  expect(app.text("#worked-helper")).toContain(APP.workedHelper);
+});
+
+test("T-212 List: one device to check and one marked as expected are both named", async (app) => {
+  await doSteps(app, CAM);
+  await app.open("fix.html?id=" + TV.id);
+  await pick(app, "#outcome-expected");
+  await app.click("#fix-form button[type=submit]");
+  await app.open("network.html?h=h1");
+  expect(app.text("#all-resolved")).toContain("Not checked yet: Hallway camera");
+  expect(app.text("#all-resolved")).toContain("expected");
+});
+
+test("T-213 Confirm: the last result links to the record from the top, and no other result does", async (app) => {
+  await saveFix(app, CAM, "fixed");
+  expect(app.find("#to-record").hidden).toBe(true);
+  await saveFix(app, TV, "fixed");
+  expect(app.find("#to-record").hidden).toBe(false);
+  expect(app.find("#to-record a").getAttribute("href")).toBe("#record");
+});
+
+test("T-214 Confirm: a checked result says straight under its title that HomeLens cannot tell if the home is safe", async (app) => {
+  await doSteps(app, CAM);
+  expect(app.find("#not-safe").hidden).toBe(true);                     // the question comes first
+  await answerWorked(app, "no");
+  expect(app.find("#not-safe").hidden).toBe(true);                     // "Not fixed yet" says enough
+  await app.open("fix.html?id=" + CAM.id);
+  await pick(app, "#step-s1");
+  await app.click("button[type=submit]");
+  await answerWorked(app, "yes");
+  expect(app.find("#not-safe").hidden).toBe(false);
+  expect(app.text("#not-safe")).toBe(APP.notSafe);
+  expect(app.find("#done-title").nextElementSibling.id).toBe("not-safe");
+});
+
+test("T-215 Worked: the help for a lost old password is open, and the last result, if unchecked, has one main button, 'Check it now'", async (app) => {
+  await doSteps(app, CAM);
+  expect(app.find("#worked-helper").open).toBe(true);
+  await answerWorked(app, "later");
+  expect(app.find("#not-safe").hidden).toBe(false);
+  await saveFix(app, TV, "fixed");
+  await app.open("done.html?id=" + CAM.id);
+  const main = app.all("#content a.button-primary, #content button.button-primary").filter((b) => b.getClientRects().length);
+  expect(main.map((b) => b.id).join(" ")).toBe("worked-again");
 });

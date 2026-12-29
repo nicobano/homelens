@@ -14,6 +14,7 @@ const STORE = "m40707-homelens";
 const STATE_VERSION = 2;
 const NAME_RULE = /^[\p{L}\p{M}0-9 '\-]{1,30}$/u;    // any alphabet, so "Caméra" works; no < > & or quotes
 const REF_RULE = /^HL-\d{5}$/;
+const WORKED = ["yes", "no", "later"];                 // "Did it work?": what the person saw
 
 // fill("Tick step {n}", {n: 2}) → "Tick step 2"; unknown keys are left as they are
 function fill(tpl, vals) {
@@ -56,9 +57,20 @@ function reasonFor(device, record) {
 }
 // One or many: "1 step is", "2 steps are"
 function count(words, n, vals) { return fill(n === 1 ? words.one : words.many, Object.assign({ n }, vals)); }
+// One look proves one step: say which, and what rests on the person's word only (v3.5)
+function covers(device) {
+  const steps = requiredSteps(device), k = steps.length - 1;
+  return k < 1 ? "" : " " + count(APP.workedCovers, k, { others: steps.map((s, i) => (s.id === device.worked.no.step ? 0 : i + 1)).filter(Boolean).join(" and "), n: steps.findIndex((s) => s.id === device.worked.no.step) + 1 });
+}
+// The same limit in the record: the steps that nobody has checked, by number
+function wordOnly(device) {
+  const left = requiredSteps(device).map((x, i) => [x.id, i + 1]).filter(([id]) => id !== device.worked.no.step).map(([, n]) => n);
+  return left.length ? " " + count(APP.recordWordOnly, left.length, { list: left.join(" and ") }) : "";
+}
 // "Was" only for a finished device with every required step ticked: until then it is still so
 function causeText(device, record) {
   const finished = !isOpen(device, record) && firstMissingStep(device, (record || {}).steps) < 0;
+  if (finished && !ASK_OFF && record.outcome === "fixed" && record.worked !== "yes") return fill(APP.causeFound, { cause: device.cause });   // nobody has looked yet (v3.3)
   return fill(finished ? APP.causeWas : APP.causeIs, { cause: device.cause });
 }
 // What a customer can read out to an adviser about one device: which required steps are done and which are not
@@ -67,7 +79,13 @@ function recordLine(device, saved) {
   const names = (done) => device.steps.filter((s) => s.required && (record.steps || []).includes(s.id) === done).map((s) => s.short).join("; ");
   const say = (words, list) => (list ? fill(words, { list }) : "");
   const steps = [say(APP.callDone, names(true)), say(APP.callLeft, names(false))].filter(Boolean).join(" ");
-  return fill(APP.recordLine, { device: record.name || device.name, ref: record.ref ? fill(APP.recordRef, { ref: record.ref }) : "", cause: causeText(device, record), steps });
+  return fill(APP.recordLine, { device: record.name || device.name, ref: record.ref ? fill(APP.recordRef, { ref: record.ref }) : "", risk: device.risk, cause: causeText(device, record), steps, worked: workedLine(device, record) });
+}
+// What the person saw when they checked the fix. Only asked after "I've done the steps"
+function workedLine(device, record) {
+  if (record.outcome !== "fixed") return "";
+  const answer = device.worked[record.worked];
+  return " " + (answer ? fill(record.worked === "yes" ? APP.recordWorked : APP.recordFailed, { seen: answer.seen }) + (record.worked === "yes" ? wordOnly(device) : "") : APP.recordUnchecked);
 }
 // The whole home: every flagged device, the open ones first
 function homeRecord(household, devicesState) {
@@ -115,6 +133,7 @@ function statusFromRecord(device, record) {
 function isOpen(device, record) {
   const st = statusFromRecord(device, record);
   if (st === "expected") return device.risk !== "Low" && firstMissingStep(device, record.steps) >= 0;
+  if (st === "fixed" && record.worked === "no") return true;      // the person saw that it did not work
   return st === "attention" || st === "later" || st === "blocked";
 }
 function householdSummary(household, devicesState) {
@@ -124,23 +143,27 @@ function householdSummary(household, devicesState) {
   // "Steps done" means every step is ticked, whichever answer was chosen
   const isExpected = (d) => statusFromRecord(d, saved[d.id]) === "expected";
   const allTicked = (d) => firstMissingStep(d, saved[d.id].steps) < 0;
-  const fixed = flagged.filter((d) => statusFromRecord(d, saved[d.id]) === "fixed" || (isExpected(d) && allTicked(d))).length;
+  const isDone = (d) => statusFromRecord(d, saved[d.id]) === "fixed" && saved[d.id].worked !== "no";
+  const fixed = flagged.filter((d) => isDone(d) || (isExpected(d) && allTicked(d))).length;
+  const unchecked = ASK_OFF ? 0 : flagged.filter((d) => isDone(d) && saved[d.id].worked !== "yes").length;
   const expected = flagged.filter((d) => isExpected(d) && !allTicked(d)).length;
-  return { total: household.devices.length, flagged: flagged.length, open, fixed, expected };
+  return { total: household.devices.length, flagged: flagged.length, open, fixed, expected, unchecked };
 }
 // The heading of the result. A finished device does not finish the home, so the heading names what is still open (v1.7).
 // "finishedHome" is the household, given only when every flagged device has all its required steps ticked (v1.9)
-function resultTitle(device, record, name, openNames, finishedHome) {
+function resultTitle(device, record, name, openNames, finishedHome, flagged) {
   const titles = APP.doneTitles;
+  if (record.outcome === "fixed" && record.worked !== "yes") return fill({ no: titles.failed, later: titles.unchecked }[record.worked] || titles.ask, { name });
   if (record.outcome === "fixed" && openNames.length === 1) return fill(titles.fixedOneOpen, { name, open: openNames[0] });
   if (record.outcome === "fixed" && openNames.length > 1) return fill(titles.fixedManyOpen, { name, n: openNames.length });
-  if (record.outcome === "fixed" && finishedHome) return fill(titles.fixedAll, { name, household: finishedHome });
+  if (record.outcome === "fixed" && finishedHome) return flagged === 1 ? fill(titles.fixed, { name }) : fill(flagged === 2 ? titles.fixedPair : titles.fixedAll, { n: flagged, household: finishedHome });
   return fill((record.outcome === "blocked" && reasonFor(device, record).title) || titles[record.outcome], { name });
 }
 // The risk rule stated in the portfolio, so levels are not arbitrary
 function riskFromAnomalies(types) {
   const t = types || [];
   if (t.includes("open-port") && t.includes("login-attempts")) return "High";
+  if (t.includes("default-password") && t.includes("unusual-upload")) return "High";      // a stranger may already be using it (v3.0)
   if (t.includes("default-password") || t.includes("unusual-upload")) return "Medium";
   return "Low";
 }
@@ -171,7 +194,7 @@ function helpMessage(device, record) {
   const words = device.steps.filter((s) => asked.includes(s)).map((s) => s.ask || s.short);   // in the order of the fix page
   // Several things to do are easier to follow, and to tick off, as a numbered list
   const list = words.map((w, i) => i + 1 + ". " + w.charAt(0).toUpperCase() + w.slice(1)).join("\n");
-  return fill(APP.askTo, { to: reason.to }) + "\n" + fill(words.length > 1 ? reason.askMany : reason.ask, { our: own || "our " + plain, my: own || "my " + plain, step: words[0], list, tech: device.techName, ref: record.ref });
+  return fill(APP.askTo, { to: reason.to }) + "\n" + fill(words.length > 1 ? reason.askMany : reason.ask, { our: own || "our " + plain, my: own || "my " + plain, step: words[0], list, check: record.reason === "person" && !asked[0].router && !ASK_OFF ? fill(APP.askCheck, { helper: device.worked.helper }) : "", saw: record.reason === "person" && !asked[0].router && !ASK_OFF ? APP.askSaw : "", tech: device.techName, ref: record.ref });
 }
 // The other steps left that need the same person: whoever has the app has it for all of the app's steps (I-48).
 // "I can't sign in" and "I can't find the setting" are about one step only.
@@ -207,8 +230,9 @@ function parseFallbackResult(id, hash) {
   if (!found) return null;
   // Ticked steps travel too, so the page never says that a finished step is missing
   const steps = requiredSteps(found.device).map((s) => s.id).filter((id) => (p.get("done") || "").split(",").includes(id));
-  if (outcome === "fixed" && firstMissingStep(found.device, steps) >= 0) return null;
-  if (outcome !== "blocked") return { outcome, ref, steps };
+  const worked = WORKED.includes(p.get("worked")) ? p.get("worked") : null;
+  if (outcome === "fixed" && firstMissingStep(found.device, steps) >= 0 && worked !== "no") return null;
+  if (outcome !== "blocked") return { outcome, ref, steps, worked };
   const reason = p.get("reason"), blockedStep = p.get("step");
   return findStep(found.device, blockedStep) && possibleReasons(found.device, blockedStep).some((r) => r.value === reason) ? { outcome, ref, reason, blockedStep, steps, alsoBlocked: (p.get("also") || "").split(",").filter((s) => findStep(found.device, s)) } : null;
 }
@@ -226,6 +250,7 @@ function cleanRecord(record) {
     delete r.reason; delete r.blockedStep;
     if (r.outcome === "blocked") delete r.outcome;
   }
+  if (!WORKED.includes(r.worked) || r.outcome !== "fixed") delete r.worked;
   if (typeof r.name !== "string" || !isValidDeviceName(r.name)) r.name = null;
   const ids = (x) => (Array.isArray(x) ? x.filter((id) => typeof id === "string") : []);
   r.steps = ids(r.steps);
@@ -245,6 +270,19 @@ function storageAvailable(storage) {
     storage.removeItem(k);
     return true;
   } catch (e) { return false; }
+}
+// Comparison test: open index.html?ask=off once in a tab to get the earlier result page, without the question. ?ask=on brings it back
+const ASK_OFF = (() => {
+  try {
+    const p = new URLSearchParams(location.search).get("ask");
+    if (p) sessionStorage.setItem("homelens-ask", p);
+    return sessionStorage.getItem("homelens-ask") === "off";
+  } catch (e) { return false; }
+})();
+if (ASK_OFF) {
+  Object.assign(APP.doneTitles, { fixed: "Steps done: {name}", fixedAll: "Steps done on every device. No required step is left in {household}.", fixedPair: "Steps done on both devices. No required step is left in {household}.",
+    fixedOneOpen: "{name} done. {open} still needs attention.", fixedManyOpen: "{name} done. {n} devices still need attention." });
+  APP.recordUnchecked = "";
 }
 // Test runner or ?fast=1 makes the simulated waits instant
 function testSettings() {
@@ -364,6 +402,10 @@ function tag(status, text) {
 // "Expected" alone would look finished on a device that still needs attention
 function deviceTag(device, record) {
   const st = statusFromRecord(device, record);
+  if (st === "fixed" && record.worked === "no") return tag("attention", APP.status.fixedFailed);
+  if (st === "fixed" && record.worked === "yes") return tag(st, APP.status.fixedChecked);
+  if (st === "fixed" && ASK_OFF) return tag(st);
+  if (st === "fixed") return tag("later", APP.status.fixedUnchecked);          // "Steps done" alone does not say that nobody has looked (v3.1)
   if (st !== "expected") return tag(st);
   return tag(st, isOpen(device, record) ? APP.status.expectedOpen : firstMissingStep(device, record.steps) < 0 ? APP.status.expectedDone : null);
 }
@@ -441,7 +483,7 @@ function clearError(form, field) {
 }
 // "Done" and "Not done" on their own lines; the text itself does not change, so copying it gives the same words
 function linesOf(line) {
-  return el("span", {}, line.split(/(?=\b(?:Done|Not done|What was wrong|What is wrong): )/).map((part) => el("span", { class: "block" }, part)));
+  return el("span", {}, line.split(/(?=\b(?:Done|Not done|What was wrong|What is wrong|What Brightline found|Checked by you|Not checked yet)\b)/).map((part) => el("span", { class: "block" }, part)));
 }
 
 function showErrors(form, errors) {
@@ -571,6 +613,7 @@ function untick(n, why) {
 }
 // One rule for every page (I-41): Act needs every step. Check is done once the device page was read: its question is optional, so skipping it or getting it wrong leaves nothing open
 function showStages(devices, states) {
+  if (devices.some((d) => (states[d.id] || {}).outcome === "expected" && firstMissingStep(d, states[d.id].steps) >= 0)) untick(4, "not checked");
   if (devices.some((d) => firstMissingStep(d, (states[d.id] || {}).steps) >= 0)) untick(3, "not finished");
 }
 if (page === "fix" || page === "done") {
@@ -590,14 +633,38 @@ if (page === "start") {
     choice("radio", "household", "household-" + h.id, h.id,
       [el("span", { class: "choice-title" }, h.name), " ", el("span", { class: "hint block" }, h.summary)])));
   if (!HOUSEHOLDS.length) box.appendChild(el("p", { class: "empty" }, APP.noHouseholds));
+  // The message is for one home, so that home is ready to check. The others are for the demo (v3.0)
+  const sampleHome = $("#sample-home");
+  const showHome = () => {
+    const h = findHousehold(new FormData($("#start-form")).get("household"));
+    sampleHome.textContent = h ? fill(APP.sampleHome, { household: h.name, summary: h.summary.replace(/\. .*$/, "") }) : "";
+    const alert = h && h.alert;                      // the message is about this home, or there is none (v3.5)
+    setTextSafe("#alert strong", alert ? APP.alertFrom : APP.noAlertFrom);
+    setTextSafe("#alert blockquote", alert || APP.noAlertText);
+    $("#real-message").hidden = !alert;
+  };
+  if (HOUSEHOLDS.length) box.querySelector("input").checked = true;
   trackChecked(box);
+  box.addEventListener("change", showHome);
+  showHome();
 
   // Someone who left halfway goes straight back to their list (I-61)
   const saved = loadState().devices;
-  const begun = HOUSEHOLDS.filter((h) => h.devices.some((d) => saved[d.id]) && householdSummary(h, saved).open);
+  const begun = HOUSEHOLDS.filter((h) => h.devices.some((d) => saved[d.id]) && (householdSummary(h, saved).open || householdSummary(h, saved).unchecked));   // not checked is not finished (v3.3)
   if (begun.length) {
-    $("#carry-on").replaceChildren(...begun.map((h) => el("a", { class: "block", href: "network.html?h=" + h.id },
-      count(APP.carryOn, householdSummary(h, saved).open, { household: h.name }))));
+    $("#carry-on").replaceChildren(...begun.map((h) => {
+      const s = householdSummary(h, saved);
+      const words = s.open && s.unchecked ? fill(APP.carryOnBoth, { household: h.name, left: count(APP.devicesLeft, s.open), check: count(APP.stillToCheckShort, s.unchecked) })
+        : count(s.open ? APP.carryOn : APP.carryOnCheck, s.open || s.unchecked, { household: h.name });
+      return el("a", { class: "block", href: "network.html?h=" + h.id }, words);
+    }));
+    $("#carry-on").hidden = false;
+  }
+
+  // Someone who comes back after finishing sees that, not only the old message (v3.5)
+  const finished = HOUSEHOLDS.filter((h) => { const s = householdSummary(h, saved); return s.flagged && s.fixed === s.flagged && !s.unchecked; });
+  if (finished.length) {
+    $("#carry-on").append(...finished.map((h) => el("a", { class: "block", href: "network.html?h=" + h.id }, fill(APP.homeFinished, { household: h.name }))));
     $("#carry-on").hidden = false;
   }
 
@@ -747,7 +814,7 @@ if (page === "network") {
     const normal = h.devices.filter((d) => d.state !== "attention");
     const sum = householdSummary(h, state.devices);
     // The title is the first thing a screen reader says on a new page, so it carries the result of the check (I-76)
-    setTitle(flagged.length ? count(APP.listTitle, sum.open, { household: h.name }) : h.name + ": " + APP.allClearTitle.toLowerCase());
+    setTitle(flagged.length ? (sum.open ? count(APP.listTitle, sum.open, { household: h.name }) : sum.unchecked ? count(APP.listTitleUnchecked, sum.unchecked, { household: h.name }) : fill(APP.listTitleDone, { household: h.name })) : h.name + ": " + APP.allClearTitle.toLowerCase());
 
     // When was it checked? (F-04 AC4)
     const scanned = state.scans[h.id] ? new Date(state.scans[h.id]) : null;
@@ -770,25 +837,31 @@ if (page === "network") {
           el("a", { class: "button button-secondary", href: "index.html" }, APP.checkAnother)));
     } else {
       const children = [];
+      // Every step is done, but nobody has looked yet: a group of its own, not "What you did" (v3.2)
+      const isToCheck = (d) => !ASK_OFF && statusOf(d) === "fixed" && !isOpen(d, state.devices[d.id]) && state.devices[d.id].worked !== "yes";
       if (sum.open === 0) {
+        const toCheck = flagged.filter(isToCheck);
         document.querySelectorAll(".progress li").forEach(markDone);
         showStages(flagged, state.devices);
+        if (toCheck.length) untick(4, "not checked yet");             // Confirm is done when somebody has looked at every device (v3.3)
         const allFixed = flagged.every((d) => statusOf(d) === "fixed");   // never green: every step done does not mean safe (I-81)
-        children.push(el("div", { class: allFixed ? "panel-done" : "panel-noted", id: "all-resolved" },
-          el("div", { class: "panel-head" }, icon(allFixed ? "check-circle" : "note", "icon-lg"),
-            el("h2", {}, fill(allFixed ? APP.allResolvedTitle : APP.allAnsweredTitle, { household: h.name }))),
-          el("p", {}, allFixed ? APP.allResolvedText : APP.allAnsweredText)));
+        children.push(el("div", { class: allFixed && !toCheck.length ? "panel-done" : "panel-noted", id: "all-resolved" },
+          el("div", { class: "panel-head" }, icon(toCheck.length ? "clock" : !allFixed ? "note" : "check-circle", "icon-lg"),
+            el("h2", {}, fill(toCheck.length ? (allFixed ? APP.uncheckedTitle : APP.uncheckedMixed) : !allFixed ? APP.allAnsweredTitle : APP.allCheckedTitle, { household: h.name }))),
+          el("p", {}, toCheck.length ? fill(APP.uncheckedText, { list: toCheck.map(displayName).join(", ") }) + (allFixed ? "" : " " + APP.allAnsweredText) : !allFixed ? APP.allAnsweredText : APP.allResolvedText)));
       }
-      children.push(el("p", { class: "lead", id: "attention-count" },
+      if (sum.open || !sum.unchecked) children.push(el("p", { class: "lead", id: "attention-count" },
         count(APP.attentionCount, sum.open, { total: h.devices.length })));
+      if (sum.unchecked) children.push(el("p", { id: "check-count", class: sum.open ? null : "lead" }, count(APP.checkCount, sum.unchecked)));
       if (sum.expected) children.push(el("p", { id: "expected-count" }, fill(APP.expectedCount, { n: sum.expected })));
       const card = (d) => {
         const st = statusOf(d);
         const open = isOpen(d, state.devices[d.id]);
         const ticked = requiredSteps(d).length - unticked(d, (state.devices[d.id] || {}).steps).length;
+        const check = isToCheck(d);    // done, but nobody has looked: straight to the question
         const waits = st === "blocked";                                              // someone else was asked: back to the steps to tick (I-116)
         const unsaved = st === "attention" && ticked === requiredSteps(d).length;    // only the answer is missing: go straight to it
-        return el("a", { class: "card card-link device" + (st === "fixed" ? " is-resolved" : ""), href: (unsaved || waits ? "fix.html?id=" : "device.html?id=") + d.id },
+        return el("a", { class: "card card-link device" + (st === "fixed" && !open && !check ? " is-resolved" : ""), href: (check ? "done.html?id=" : unsaved || waits ? "fix.html?id=" : "device.html?id=") + d.id + (check ? "&check=1" : "") },
           el("span", { class: "device-icon" }, deviceIcon(d)),
           el("span", { class: "device-body" },
             el("h3", { class: "title" }, displayName(d)),
@@ -798,13 +871,14 @@ if (page === "network") {
             el("span", { class: "hint block" }, d.type + " · " + d.room),
             // A finished device keeps the risk it had, so that the list never says less than the check did (I-94)
             open ? el("span", { class: "risk block" }, "Likely risk: ", el("strong", {}, d.risk), " ", riskMeter(d.risk)) : el("span", { class: "hint block risk-was" }, fill(APP.riskWas, { risk: d.risk })),
-            el("span", { class: "cta" }, waits ? APP.backToSteps : open ? APP.cardCta : APP.cardCtaDone, icon("arrow-right"))));
+            el("span", { class: "cta" }, check ? APP.cardCtaCheck : waits ? APP.backToSteps : open ? APP.cardCta : APP.cardCtaDone, icon("arrow-right"))));
       };
       // Two groups, so a finished device never sits under "Needs attention"
       const group = (title, id, devices) => devices.length ? [el("h2", {}, title), el("div", { class: "list", id }, devices.map(card))] : [];
       children.push(el("div", { id: "flagged" },
         group(APP.attentionTitle, "still-open", flagged.filter((d) => isOpen(d, state.devices[d.id]))),
-        group(APP.dealtWithTitle, "answered", flagged.filter((d) => !isOpen(d, state.devices[d.id])))));
+        group(APP.toCheckTitle, "to-check", flagged.filter(isToCheck)),
+        group(APP.dealtWithTitle, "answered", flagged.filter((d) => !isOpen(d, state.devices[d.id]) && !isToCheck(d)))));
       summary.replaceChildren(...children);
     }
     const normalList = el("ul", { class: "normal-list" });
@@ -851,6 +925,7 @@ if (page === "device") {
     seen.replaceChildren(el("details", { id: "seen-details", open: !PHONE },
       el("summary", {}, el("h2", { id: "seen-title" }, APP.seenTitle), " ", el("span", { class: "tag tag-sim" }, APP.sampleBadge)),
       el("p", { class: "lead-sm", id: "seen-summary" }, (st === "fixed" ? APP.seenBefore + " " : "") + fill(APP.seenSummary, { n: d.seen.length, risk: d.risk })),
+      el("p", { class: "hint", id: "seen-source" }, APP.seenSource),
       el("div", { class: "table-wrap" },
         el("table", { class: "log", role: "table" },
           el("caption", { class: "visually-hidden" }, fill(APP.seenCaption, { name: d.name })),
@@ -869,6 +944,7 @@ if (page === "device") {
         el("span", { class: "badge", id: "ai-label" }, APP.explanationLabel)),
       el("p", { class: "risk" }, APP.likelyRisk + " ", riskTag(d.risk, d.risk)),
       el("p", { class: "in-short" }, el("strong", {}, APP.inShort + " " + d.explanation.short)),
+      el("p", { class: "hint", id: "explanation-source" }, APP.explanationSource),
       el("h3", {}, APP.whatHappened), el("p", {}, d.explanation.what),
       el("h3", {}, APP.whyItMatters), el("p", {}, d.explanation.why),
       el("h3", {}, APP.whatElse), el("p", {}, d.explanation.other));
@@ -882,19 +958,23 @@ if (page === "device") {
     // The same rule as the list decides if there is still something to do here
     if (!isOpen(d, r)) {
       setTextSafe("#teachback-intro", APP.teachBackIntroDone);
-      document.querySelectorAll(".progress li").forEach((li, i) => { if (i) markDone(li); });
+      // Steps done and nobody has looked: Confirm stays open here too, as on the list and the result (v3.5)
+      const unlooked = !ASK_OFF && r.outcome === "fixed" && r.worked !== "yes";
+      const words = r.outcome === "fixed" && !ASK_OFF ? APP.status[unlooked ? "fixedUnchecked" : "fixedChecked"] : APP.status[r.outcome];
+      document.querySelectorAll(".progress li").forEach((li, i) => { if (i && !(unlooked && i === 3)) markDone(li); });
       showStages([d], { [d.id]: r });
-      $(".compare").before(el("div", { class: "notice", id: "finished-note" }, icon("note"), el("p", {}, fill(APP.finishedNote, { answer: APP.status[r.outcome].toLowerCase() }))));
+      $(".compare").before(el("div", { class: "notice notice-plain", id: "finished-note" }, icon(unlooked ? "clock" : "note"), el("p", {}, fill(APP.finishedNote, { answer: words.toLowerCase() }))));
       $("#action").replaceChildren(
         el("div", { class: PANELS[r.outcome] },
-          el("div", { class: "panel-head" }, icon(r.outcome === "fixed" ? "check-circle" : "note", "icon-lg"), el("h2", {}, APP.status[r.outcome])),
+          el("div", { class: "panel-head" }, icon(unlooked ? "clock" : r.outcome === "fixed" ? "check-circle" : "note", "icon-lg"), el("h2", {}, words)),
           el("p", {}, APP.recordedReference + " ", el("strong", { class: "mono" }, r.ref))),
+        unlooked ? el("a", { class: "button button-primary", id: "check-now", href: "done.html?id=" + d.id + "&check=1" }, APP.workedTitle) : "",
         el("a", { class: "button button-secondary", id: "change-answer", href: "fix.html?id=" + d.id }, APP.changeAnswer),
         el("a", { class: "button button-secondary", href: "network.html?h=" + h.id }, APP.backToDevices));
     } else {
       $("#fix-link").href = "fix.html?id=" + d.id;
       if (r && r.outcome) {                             // answered but not finished: the reference and the message stay within reach
-        $(".compare").before(el("div", { class: "notice", id: "saved-answer" }, icon(TAG_ICONS[r.outcome]), el("p", {},
+        $(".compare").before(el("div", { class: "notice notice-plain", id: "saved-answer" }, icon(TAG_ICONS[r.outcome]), el("p", {},
           APP.recordedReference + " ", el("strong", { class: "mono" }, r.ref), ". ", el("a", { href: "done.html?id=" + d.id }, APP.seeAnswer))));
       }
     }
@@ -996,7 +1076,7 @@ if (page === "fix") {
       [el("strong", {}, fill(APP.stepLabel, { n: i + 1 }) + ":"), " ", s.text])));
     // How to do it stays outside the label, so a screen reader hears a short name for each tick box
     req.forEach((s, i) => s.how && $("#step-" + s.id).closest(".choice").after(
-      el("details", { class: "details-plain how-to" }, el("summary", {}, fill(APP.howTo, { n: i + 1 })), el("p", {}, s.how))));
+      el("details", { class: "details-plain how-to", id: "how-" + s.id, open: !!s.showHow }, el("summary", {}, fill(APP.howTo, { n: i + 1 })), el("p", {}, s.how))));
     const form = $("#fix-form");
     const counter = $("#steps-progress");
     const tickedNow = () => req.filter((s) => $("#step-" + s.id).checked).map((s) => s.id);
@@ -1015,7 +1095,7 @@ if (page === "fix") {
       countSteps();
       const ticked = tickedNow();
       const was = loadState().devices[d.id] || {};
-      const stale = (was.outcome === "fixed" && ticked.length < req.length) || (was.outcome === "blocked" && ticked.includes(was.blockedStep)) || (was.outcome === "later" && ticked.length === req.length);
+      const stale = (was.outcome === "fixed" && ticked.length < req.length) || (was.outcome === "blocked" && ticked.includes(was.blockedStep)) || (["later", ASK_OFF ? "" : "expected"].includes(was.outcome) && ticked.length === req.length);
       updateDevice(d.id, Object.assign({ steps: ticked }, stale ? { outcome: null, reason: null, blockedStep: null, alsoBlocked: [] } : {}));
       const picked = form.querySelector("input[name=outcome]:checked");
       const note = $("#answer-dropped");
@@ -1038,6 +1118,14 @@ if (page === "fix") {
       countSteps(); syncSteps(); showQuestions();
     });
     $("#steps-saved").hidden = !STORAGE_OK;
+    // "Do step 2 again" leads to that step, not to the top of a long page (v3.5)
+    const redo = req.find((s) => s.id === params.get("step")) && $("#step-" + params.get("step"));
+    // Help for a finished step is folded, so the page gets shorter as the work is done; the failed step shows its own
+    const fold = () => req.forEach((s) => { const how = $("#how-" + s.id); if (how && $("#step-" + s.id).checked) how.open = false; });
+    fold();
+    steps.addEventListener("change", fold);
+    if (redo && $("#how-" + params.get("step"))) $("#how-" + params.get("step")).open = true;
+    if (redo) setTimeout(() => { redo.closest(".choice").scrollIntoView({ block: "center" }); redo.focus({ preventScroll: true }); }, 0);
 
     const optional = d.steps.filter((s) => !s.required);
     const extra = $("#extra");
@@ -1114,7 +1202,9 @@ if (page === "fix") {
     // An answer chosen but not saved is kept too, and the page says so (I-66)
     const shown = prev.draft || prev;
     if (prev.draft) $("#answer-dropped").textContent = prev.draft.outcome === "fixed" ? APP.answerAuto : APP.draftKept;
-    if (shown.outcome) $("#outcome-" + shown.outcome).checked = true;
+    const failed = prev.worked === "no" && !prev.draft;   // the check said that a step did not take effect
+    if (failed) { const n = req.findIndex((s) => s.id === d.worked.no.step) + 1; $("#answer-dropped").textContent = fill(APP.workedNo, { seen: d.worked.no.seen, n }); }
+    if (shown.outcome && !failed) $("#outcome-" + shown.outcome).checked = true;
     else if (tickedNow().length === req.length) { $("#outcome-fixed").checked = true; $("#answer-dropped").textContent = APP.answerAuto; }
     if (findStep(d, shown.blockedStep) && !(prev.steps || []).includes(shown.blockedStep)) $("#blocked-" + shown.blockedStep).checked = true;
     showQuestions();
@@ -1149,8 +1239,9 @@ if (page === "fix") {
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const data = new FormData(form);
-      const outcome = data.get("outcome");
       const ticked = data.getAll("step");
+      // Knowing why it happened does not show that the steps worked: with every step done, the question comes too (v3.5)
+      const outcome = data.get("outcome") === "expected" && !ASK_OFF && ticked.length === req.length ? "fixed" : data.get("outcome");
       const name = cleanDeviceName(data.get("device-name"));
       const reason = outcome === "blocked" ? data.get("reason") : null;
       const blockedStep = outcome === "blocked" ? data.get("blocked-step") : null;
@@ -1161,12 +1252,39 @@ if (page === "fix") {
       // One device, one reference, whatever the answer. Read again here: after Back, this page can be older than the saved answer
       const last = loadState().devices[d.id] || {};
       const ref = last.ref || makeReference();
-      const ok = updateDevice(d.id, { outcome, reason, blockedStep, alsoBlocked, ref, name: name || null, steps: ticked, draft: null, at: new Date().toISOString(), recheckedAt: null });
+      const ok = updateDevice(d.id, { outcome, reason, blockedStep, alsoBlocked, ref, name: name || null, steps: ticked, draft: null, worked: null, at: new Date().toISOString(), recheckedAt: null });
       // No storage: carry the result in the URL (never the name) (F-16)
       location.href = ok ? "done.html?id=" + d.id
         : "done.html?id=" + d.id + "#outcome=" + encodeURIComponent(outcome) + "&ref=" + encodeURIComponent(ref) + "&done=" + encodeURIComponent(ticked.join(",")) + (reason ? "&reason=" + encodeURIComponent(reason) + "&step=" + encodeURIComponent(blockedStep) + (alsoBlocked.length ? "&also=" + encodeURIComponent(alsoBlocked.join(",")) : "") : "");
     });
   }
+}
+
+// "Did it work?" (v3.0). The person looks at something real, and the result depends on what they saw.
+// "No" takes back the tick of the step that did not take effect, so the device is open again.
+function saveWorked(d, record, worked, noStorage) {
+  const steps = worked === "no" ? (record.steps || []).filter((id) => id !== d.worked.no.step) : record.steps;
+  if (!noStorage) { updateDevice(d.id, { worked, steps, recheckedAt: null }); location.replace("done.html?id=" + d.id + (new URLSearchParams(location.search).has("fast") ? "&fast=1" : "")); return; }
+  location.hash = "outcome=fixed&ref=" + encodeURIComponent(record.ref) + "&done=" + encodeURIComponent(steps.join(",")) + (worked ? "&worked=" + worked : "");
+  location.reload();
+}
+function askIfWorked(d, record, noStorage) {
+  const options = [["yes", d.worked.yes.label], ["no", d.worked.no.label], ["later", APP.workedLater]];
+  const form = el("form", { id: "worked-form", novalidate: true },
+    el("fieldset", { class: "field", id: "worked-group", "aria-describedby": "worked-how" },
+      el("legend", {}, d.worked.question),
+      el("p", { class: "hint", id: "worked-how" }, d.worked.how),
+      el("details", { class: "details-plain", id: "worked-helper", open: !!d.worked.find }, el("summary", {}, d.worked.find ? APP.workedHelpFind : APP.workedHelp), el("p", {}, (d.worked.find ? d.worked.find + " " : "") + APP.workedHelper)),
+      el("div", { class: "choices" }, options.map(([value, label]) => choice("radio", "worked", "worked-" + value, value, label)))),
+    el("div", { class: "actions action-bar" }, el("button", { class: "button button-primary", type: "submit" }, APP.workedSave)));
+  $("#recheck").replaceChildren(form);
+  trackChecked(form);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const worked = new FormData(form).get("worked");
+    if (!worked) { showErrors(form, [{ field: "worked-group", text: APP.errorWorked }]); return; }
+    saveWorked(d, record, worked, noStorage);
+  });
 }
 
 // --- 5e. Confirm: what happened, proof, re-check, what next ---------------------------
@@ -1185,19 +1303,26 @@ if (page === "done") {
     const stillOpen = sortFlagged(h.devices, devicesState).filter((x) => x.id !== d.id && isOpen(x, devicesState[x.id]));
     const sum = householdSummary(h, devicesState);
     const homeFinished = sum.fixed === sum.flagged;
-    const titleText = resultTitle(d, record, name, stillOpen.map(displayName), homeFinished ? h.name : null);
+    // Finished here, but another device was never checked: the title and the main button say so (v3.3)
+    const toCheck = ASK_OFF ? [] : h.devices.filter((x) => x.id !== d.id && x.state === "attention" && statusFromRecord(x, devicesState[x.id]) === "fixed" && !["yes", "no"].includes(devicesState[x.id].worked));
+    const onlyChecksLeft = !stillOpen.length && toCheck.length > 0 && record.outcome === "fixed" && record.worked === "yes";
+    const titleText = onlyChecksLeft ? count(APP.stillToCheck, toCheck.length, { name, open: displayName(toCheck[0]) }) : resultTitle(d, ASK_OFF && record.outcome === "fixed" ? Object.assign({}, record, { worked: "yes" }) : record, name, stillOpen.map(displayName), homeFinished && !sum.unchecked ? h.name : null, sum.flagged);
     setTitle(titleText);
     const panel = $("#result");
-    panel.className = PANELS[record.outcome] + " result" + (homeFinished ? " is-finished" : "");   // green only then (I-117)
-    $("#result-icon").replaceChildren(icon(TAG_ICONS[record.outcome], "icon-xl"));
+    panel.className = PANELS[record.outcome] + " result" + (homeFinished && !sum.unchecked ? " is-finished" : "");   // green only then (I-117)
+    const asking = !ASK_OFF && record.outcome === "fixed" && (!record.worked || (record.worked === "later" && params.has("check")));            // the steps are done; nobody has looked yet
+    const failed = record.outcome === "fixed" && record.worked === "no";
+    $("#result-icon").replaceChildren(icon(asking ? "help" : record.outcome === "fixed" && record.worked === "later" ? "clock" : failed ? "triangle-alert" : TAG_ICONS[record.outcome], "icon-xl"));
     setTextSafe("#done-title", titleText);
     showStages([d], { [d.id]: record });
+    // "Done and checked" could be read as "safe", so the limit stands under the title, not further down (v3.6)
+    $("#not-safe").hidden = asking || failed || record.outcome !== "fixed";
     setTextSafe("#reference", record.ref);
 
     // Re-check (F-13)
     const recheck = $("#recheck");
-    const showRecheck = () => recheck.replaceChildren(el("p", {}, APP.recheck.fixed));
-    if (record.outcome === "fixed") recheck.classList.add("recheck-sim");   // yellow = simulated, even inside the green panel
+    const showRecheck = () => recheck.replaceChildren(el("p", {}, ASK_OFF ? APP.recheck.fixed : d.worked.signal));
+    if (record.outcome === "fixed" && !asking && !failed) recheck.classList.add("recheck-sim");   // yellow = simulated, even inside the green panel
     const runRecheck = (fail) => {
       recheck.setAttribute("aria-busy", "true");
       recheck.replaceChildren(el("span", { class: "spinner", "aria-hidden": "true" }), fill(APP.recheckRunning, { name }));
@@ -1248,9 +1373,24 @@ if (page === "done") {
       const key = record.outcome === "expected" && left ? (isOpen(d, record) ? "expectedRisk" : "expectedLow") : record.outcome;
       recheck.textContent = fill(APP.recheck[key], { left: count(APP.stepsNotDone, left), risk: d.risk });
     }
+    else if (asking) askIfWorked(d, record, !!fromUrl);
+    else if (failed) recheck.replaceChildren(el("p", {}, fill(APP.workedNo, { seen: d.worked.no.seen, n: requiredSteps(d).findIndex((s) => s.id === d.worked.no.step) + 1 })));
+    else if (record.worked === "later") recheck.replaceChildren(el("p", {}, APP.signalWaits));   // a reassuring signal must not answer for the person (v3.2)
     else if (wantsSimulatedError(location.search)) runRecheck(true);
     else if (record.recheckedAt) showRecheck();
     else runRecheck(false);
+
+    // What the person saw, in their own column: the provider's signal below it is a separate, simulated source
+    // The last result speaks for the whole home, so it repeats the limit of the devices before it
+    const earlier = !homeFinished || sum.unchecked ? "" : h.devices.filter((x) => x.id !== d.id && x.state === "attention" && (devicesState[x.id] || {}).worked === "yes" && wordOnly(x)).map((x) => " " + displayName(x) + ":" + wordOnly(x)).join("");
+    if (!asking && record.outcome === "fixed" && (record.worked === "yes" || record.worked === "later")) {
+      recheck.before(el("p", { id: "worked-result" }, record.worked === "yes" ? fill(APP.workedYes, { seen: d.worked.yes.seen }) + covers(d) + earlier : fill(APP.workedLaterText, { how: d.worked.how })));
+      if (record.worked === "later") {
+        const now = el("button", { class: "button button-secondary", type: "button", id: "worked-again" }, APP.workedAgain);
+        now.addEventListener("click", () => saveWorked(d, record, null, !!fromUrl));
+        $("#worked-result").after(el("p", {}, now));
+      }
+    }
 
     if (record.teachBack && record.teachBack.correct) {
       const when = record.teachBack.firstTry ? APP.teachBackFirstTry : fill(APP.teachBackAfter, { n: record.teachBack.attempts });
@@ -1260,25 +1400,30 @@ if (page === "done") {
     }
 
     setTextSafe("#cause", causeText(d, record));
-    setTextSafe("#household-progress", fill(APP.householdProgress, { fixed: sum.fixed, total: sum.flagged, household: h.name }) + (homeFinished && record.outcome !== "fixed" ? ". " + APP.nothingLeft : "")
+    $("#cause").hidden = homeFinished && sum.flagged > 1 && !sum.unchecked;   // the record below names every device
+    setTextSafe("#household-progress", (ASK_OFF ? fill(APP.householdProgress, { fixed: sum.fixed, total: sum.flagged, household: h.name }) : fill(APP.householdChecked, { n: sum.fixed - sum.unchecked, total: sum.flagged, household: h.name })) + (sum.unchecked ? ". " + fill(sum.open ? APP.leftBoth : APP.leftCheck, { u: sum.unchecked, o: sum.open }) : failed ? ". " + fill(APP.leftFix, { o: sum.open }) : "")
+      + (sum.expected && record.outcome === "fixed" ? ". " + fill(APP.leftExpected, { n: sum.expected }) : "") + (homeFinished && record.outcome !== "fixed" ? ". " + APP.nothingLeft : "")
       + (record.outcome !== "fixed" && stillOpen.length ? ". " + count(APP.alsoOpen, stillOpen.length, { name: displayName(stillOpen[0]) }) : ""));
     const bar = $("#household-bar");
     bar.max = sum.flagged;
-    bar.value = sum.fixed;
+    bar.value = sum.fixed - sum.unchecked;   // the bar counts what is done and checked
+    if (asking) recheck.after($("#cause"), $("#household-progress"), bar);   // the question comes straight after the title (v3.5)
 
     const carried = fromUrl ? "#done=" + encodeURIComponent((record.steps || []).join(",")) : "";   // no storage: the ticks travel in the address
     const ul = $("#next");
     const allTicked = firstMissingStep(d, record.steps) < 0;
-    APP.nextSteps[record.outcome === "expected" && allTicked ? "expectedDone" : record.outcome].forEach((s) => ul.appendChild(el("li", {}, icon("arrow-right"), el("span", {}, s))));
+    APP.nextSteps[record.outcome === "expected" && allTicked ? "expectedDone" : asking ? "fixedAsk" : failed ? "fixedFailed" : !ASK_OFF && record.outcome === "fixed" && record.worked === "later" ? "fixedLater" : record.outcome].forEach((s) => ul.appendChild(el("li", {}, icon("arrow-right"), el("span", {}, s))));
     // The record covers every flagged device, whatever was answered last
     const lines = homeRecord(h, devicesState);
+    const written = (record.at ? new Date(record.at) : new Date()).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    setTextSafe("#record-date", fill(APP.recordDate, { date: written }));
     setTextSafe("#record-title", fill(APP.recordTitle, { household: h.name }));
     $("#record-list").replaceChildren(...lines.map((x) => el("li", {}, deviceTag(x.device, devicesState[x.device.id]), linesOf(x.line))));
-    copyOnClick("#record-copy", "#record-copied", $("#record-list"), () => [fill(APP.recordFirst, { household: h.name })].concat(lines.map((x) => x.line)).join("\n"), APP.copyRecordDone, APP.copyRecordFailed);
+    copyOnClick("#record-copy", "#record-copied", $("#record-list"), () => [fill(APP.recordFirst, { household: h.name, date: written })].concat(lines.map((x) => x.line)).join("\n"), APP.copyRecordDone, APP.copyRecordFailed);
     $("#back-network").href = "network.html?h=" + h.id;
     if (isOpen(d, record)) {                            // not finished: the way back to the steps comes first
       const back = $("#back-steps");
-      back.href = "fix.html?id=" + d.id + carried;
+      back.href = "fix.html?id=" + d.id + (failed ? "&step=" + d.worked.no.step : "") + carried;
       back.hidden = false;
       $("#back-network").className = "button button-secondary";
     } else if (firstMissingStep(d, record.steps) >= 0 && record.outcome === "expected") {   // finishing is optional: a second button
@@ -1306,19 +1451,41 @@ if (page === "done") {
         $("#back-network").before(a);
       }
     }
+    if (onlyChecksLeft) {
+      const a = $("#next-device");
+      a.href = "done.html?id=" + toCheck[0].id + "&check=1";
+      a.textContent = fill(APP.checkDevice, { name: displayName(toCheck[0]) });
+      a.hidden = false;
+      $("#back-network").className = "button button-secondary";
+    }
+    if (asking) $("#next-device").hidden = true;       // one question first; "I can't check now" is the way past it (v3.3)
     // The main way on is in the panel, under what is left, so it is on the first screen. The other ways follow below.
     // When someone else has to help, passing on the message is the main thing to do, so the button follows the message
-    const wayOn = record.outcome === "blocked" ? $("#ask-copy") : isOpen(d, record) ? $("#back-steps") : nextDevice ? $("#next-device") : $("#back-network");
+    const wayOn = record.outcome === "blocked" ? $("#ask-copy") : onlyChecksLeft ? $("#next-device") : homeFinished && $("#worked-again") ? $("#worked-again") : homeFinished && !asking ? $("#record-copy") : isOpen(d, record) ? $("#back-steps") : nextDevice ? $("#next-device") : $("#back-network");
     if (record.outcome === "blocked") $("#back-steps").className = "button button-secondary";
-    wayOn.className = "button button-primary";
-    $("#main-action").append(wayOn);
+    if (failed) $("#back-steps").textContent = fill(APP.workedNoTitle, { n: requiredSteps(d).findIndex((s) => s.id === d.worked.no.step) + 1 });
+    if (homeFinished) $("#back-network").className = "button button-secondary";
+    if (asking) { document.querySelectorAll(".other-actions .button").forEach((b) => (b.className = "button button-secondary")); }   // the question is the next thing to do
+    else {
+      wayOn.className = "button button-primary";
+      $("#main-action").append(wayOn);
+      if (wayOn.id === "record-copy") $("#main-action").append($("#record-copied"));
+    }
     if (record.outcome === "blocked") { $("#ask-text").after($("#main-action")); $("#main-action").append($("#ask-copied"), $("#ask-answered"), $("#back-steps")); }   // each answer beside its button (I-126)
     // Another device can be fixed while this one waits: its button stays in the panel too, not at the end of the page (I-114)
     if (nextDevice && isOpen(d, record)) {
       if (record.outcome === "blocked") panel.append(el("div", { class: "actions", id: "next-action" }, $("#next-device")));
       else $("#main-action").append($("#next-device"));
     }
-    $("#main-action").hidden = false;
+    // On a phone the record waits in a fold while the question is open: there is one thing to do first (v3.0)
+    if (PHONE && asking) {
+      const rest = [...$("#record").children].filter((n) => n.id !== "record-title");
+      $("#record").replaceChildren(foldTogether("record-fold", $("#record-title"), rest));
+    }
+    $("#main-action").hidden = asking;
+    $("#to-record").hidden = asking || !homeFinished;   // at high zoom the record is several screens further down
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";   // the heading of the new result, not the place of the old one (v3.3)
+    window.scrollTo(0, 0);
     $("#done-title").focus();               // screen readers announce the result
   }
 }

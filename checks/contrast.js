@@ -1,4 +1,4 @@
-// Measures the contrast of every visible text on 12 page states, and lists the lowest ratios.
+// Measures the contrast of every visible text on 16 page states, and lists the lowest ratios.
 // WCAG 2.2 AA asks for 4.5:1, or 3:1 for large text (24 px, or 18.66 px bold).
 const { B, launch } = require("./lib.js");
 
@@ -69,7 +69,19 @@ function measure() {
   await answer("spk2", ["s1"], "blocked");
   await answer("tv1", [], "expected");
   await answer("cam1", ["s1"], "later");
-  await answer("cam1", ["s1", "s2"], "fixed");
+  await answer("cam1", ["s5", "s1", "s2"], "fixed");
+  for (const a of ["later", "no"]) {
+    if (a === "no") await page.click("#worked-again");
+    await page.check("#worked-" + a);
+    await page.click("#worked-form button");
+    await page.waitForTimeout(1500);
+    await look("result, check answered: " + a);
+  }
+  await answer("cam1", ["s1"], "fixed");
+  await page.check("#worked-yes");
+  await page.click("#worked-form button");
+  await page.waitForTimeout(1500);
+  await look("result, check answered: yes");
   await page.goto(B + "network.html?h=h1");
   await look("list, all answered");
   await browser.close();

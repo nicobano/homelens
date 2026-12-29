@@ -1,7 +1,7 @@
 // Fourteen cases written from the requirements only, without the code,
 // the pages or the other tests, before any was run: docs/iteration/independent-cases-plan.md.
 // Usage: node independent.js [address]
-const { B, launch, openQuestion, openFolds } = require("./lib.js");
+const { B, launch, openQuestion, openFolds } = require("../lib.js");
 (async () => {
   const b = await launch();
   const out = [];
