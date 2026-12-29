@@ -576,7 +576,7 @@ const chooseBlocked = async (app, device, reason, step) => {
   await app.click("button[type=submit]");
 };
 
-test("T-52 Entry: the journey starts from the provider's message, which does not name the device", async (app) => {
+test("T-52 Entry: the journey starts from the provider's message, without the name of the sample device", async (app) => {
   await app.open("index.html");
   expect(app.text("#alert")).toContain(HOUSEHOLDS[0].alert);
   expect(app.text("#alert")).toContain(APP.alertLabel);
@@ -2175,4 +2175,147 @@ test("T-215 Worked: the help for a lost old password is open, and the last resul
   await app.open("done.html?id=" + CAM.id);
   const main = app.all("#content a.button-primary, #content button.button-primary").filter((b) => b.getClientRects().length);
   expect(main.map((b) => b.id).join(" ")).toBe("worked-again");
+});
+
+// --- v3.7: a message that names no device, and the day of the check (T-216 to T-228) ---------
+const whichAnswers = async (app, says, have) => {
+  await app.open("which.html");
+  await app.choose("#says-" + says);
+  for (const id of have) await app.choose("#have-" + id);
+  await app.click("#which-form button[type=submit]");
+};
+const whichOrder = (app) => app.all("#which-list > li").map((x) => x.id.replace("kind-", "")).join(" ");
+
+test("T-216 Entry: a message that names no device has its own way on, under the message", async (app) => {
+  await app.open("index.html");
+  expect(app.find("#no-device").getAttribute("href")).toBe("which.html");
+  await app.click("#no-device");
+  expect(app.page()).toBe("which.html");
+  expect(app.text("#which-intro")).toBe(WHICH.intro);
+  expect(app.text("#which-real")).toContain("cannot see them");
+});
+
+test("T-217 Which: without answers, both questions are named and focus moves to the summary", async (app) => {
+  await app.open("which.html");
+  await app.click("#which-form button[type=submit]");
+  expect(app.text("#error-summary")).toContain(WHICH.errorSays);
+  expect(app.text("#error-summary")).toContain(WHICH.errorHave);
+  expect(app.focused().id).toBe("error-summary");
+  expect(app.find("#which-result").hidden).toBe(true);
+});
+
+test("T-218 Which: the list has only what the person has, likeliest first, and says why", async (app) => {
+  await whichAnswers(app, "none", ["computer", "tv", "router", "camera"]);
+  expect(whichOrder(app)).toBe("camera router tv computer");
+  expect(app.text("#which-why")).toBe(WHICH.why.none);
+  expect(app.focused().id).toBe("which-title");
+});
+
+test("T-219 Which: Mirai leaves computers and phones out, and the page says so", async (app) => {
+  await whichAnswers(app, "smart", ["computer", "camera"]);
+  expect(whichOrder(app)).toBe("camera");
+  expect(app.text("#which-left")).toContain("computer, phone or tablet");
+});
+
+test("T-220 Which: a message about a computer puts computers first", async (app) => {
+  await whichAnswers(app, "computer", ["camera", "computer"]);
+  expect(whichOrder(app)).toBe("computer camera");
+});
+
+test("T-221 Which: Mirai and only a computer gives no list, but a way on", async (app) => {
+  await whichAnswers(app, "smart", ["computer"]);
+  expect(app.text("#which-title")).toBe(WHICH.onlyLeft);
+  expect(app.find("#which-list").hidden).toBe(true);
+  expect(app.find("#which-done").hidden).toBe(true);
+  expect(app.text("#which-ask-text")).toBe(WHICH.ask);
+});
+
+test("T-222 Which: steps done is not checked, and only 'it worked' counts", async (app) => {
+  await whichAnswers(app, "none", ["camera", "tv"]);
+  await pick(app, "#status-camera-later");
+  expect(app.text("#which-progress")).toBe("0 of 2 checked");
+  await pick(app, "#status-camera-yes");
+  expect(app.text("#which-progress")).toBe("1 of 2 checked");
+  expect(app.find("#which-all").hidden).toBe(true);
+  await pick(app, "#status-tv-yes");
+  expect(app.find("#which-all").hidden).toBe(false);
+  expect(app.text("#which-all")).toContain("If another message comes");
+});
+
+test("T-223 Which: 'it did not work' says what to do next and does not count", async (app) => {
+  await whichAnswers(app, "none", ["camera"]);
+  expect(app.find("#again-camera").hidden).toBe(true);
+  await pick(app, "#status-camera-no");
+  expect(app.find("#again-camera").hidden).toBe(false);
+  expect(app.text("#which-progress")).toBe("0 of 1 checked");
+});
+
+test("T-224 Which: the answers and their dates are still there later, and Reset removes them", async (app) => {
+  await whichAnswers(app, "none", ["camera"]);
+  await pick(app, "#status-camera-yes");
+  await app.open("which.html");
+  expect(app.find("#status-camera-yes").checked).toBe(true);
+  expect(app.text("#which-record")).toMatch(/checked: it worked, \d{1,2} \w+ \d{4}/);
+  await app.click("#reset");
+  await app.open("which.html");
+  expect(app.find("#which-form").hidden).toBe(false);
+  expect(app.all("#which-form input:checked").length).toBe(0);
+});
+
+test("T-225 Which: the answers can be changed without losing what was done", async (app) => {
+  await whichAnswers(app, "none", ["camera"]);
+  await pick(app, "#status-camera-yes");
+  await app.click("#which-change");
+  expect(app.find("#have-camera").checked).toBe(true);
+  await app.choose("#have-tv");
+  await app.click("#which-form button[type=submit]");
+  expect(app.text("#which-progress")).toBe("1 of 2 checked");
+});
+
+test("T-226 Which: the page never says which device it is or that the home is safe", async (app) => {
+  await whichAnswers(app, "none", WHICH.kinds.map((k) => k.id));
+  for (const k of WHICH.kinds) await pick(app, "#status-" + k.id + "-yes");
+  expect(app.text("#which-limit")).toContain("cannot tell which of these caused the message");
+  expect(/your home is now|is safe now|we found|HomeLens found/i.test(app.text("#content"))).toBe(false);
+});
+
+test("T-227 Which: damaged saved answers are dropped", async (app) => {
+  await app.open("index.html");
+  const w = W().cleanWhich({ says: "x", have: ["camera", "car"], answers: { camera: { value: "yes", at: "never" }, car: { value: "yes", at: "2026-12-29T10:00:00Z" }, tv: { value: "later", at: "2026-12-29T10:00:00Z" } } });
+  expect(w.says).toBe(null);
+  expect(w.have.join()).toBe("camera");
+  expect(Object.keys(w.answers).join()).toBe("tv");
+  expect(W().cleanWhich("text").have.length).toBe(0);
+});
+
+test("T-228 Record: a check on another day keeps its own date, and the record carries the later one", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "later");
+  // The steps were done ten days ago
+  const old = new Date(Date.now() - 10 * 86400000).toISOString();
+  const s = W().loadState();
+  s.devices[CAM.id].at = old;
+  W().saveState(s);
+  await app.open("done.html?id=" + CAM.id);
+  await app.click("#worked-again");
+  await answerWorked(app, "yes");
+  const day = (x) => W().longDate(x).split(" at ")[0].split(",")[0];
+  const line = app.text("#record-list li:last-child") + app.text("#record-list");
+  expect(line).toContain("Saved on " + day(old));
+  expect(line).toContain("Checked on " + day(new Date().toISOString()));
+  expect(app.text("#record-date")).toContain(day(new Date().toISOString()));
+  // New steps start again: no check date until somebody looks
+  await doSteps(app, CAM);
+  expect(app.text("#record-list").includes("Checked on")).toBe(false);
+});
+
+test("T-229 Which: the first device that is not checked is open, and each line says how far it is", async (app) => {
+  await whichAnswers(app, "none", ["camera", "tv"]);
+  expect(app.find("#kind-camera details").open).toBe(true);
+  expect(app.find("#kind-tv details").open).toBe(false);
+  await pick(app, "#status-camera-yes");
+  expect(app.text("#now-camera")).toBe("Checked: it worked");
+  await app.open("which.html");
+  expect(app.find("#kind-camera details").open).toBe(false);
+  expect(app.find("#kind-tv details").open).toBe(true);
 });

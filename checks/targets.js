@@ -65,6 +65,12 @@ function measure() {
       await look("result, " + outcome);
     };
     for (const u of ["index.html", "network.html?h=h1", "device.html?id=cam1", "fix.html?id=cam1", "privacy.html"]) { await page.goto(B + u); await look(u); }
+    await page.goto(B + "which.html");
+    await look("which.html");
+    await page.check("#says-none");
+    for (const id of ["camera", "router", "computer"]) await page.check("#have-" + id);
+    await page.click("#which-form button[type=submit]");
+    await look("which.html, list");
     await page.goto(B + "fix.html?id=cam1");
     await page.click("#fix-form button[type=submit]");
     await look("fix.html with an error");

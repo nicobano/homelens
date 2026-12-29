@@ -79,13 +79,21 @@ function recordLine(device, saved) {
   const names = (done) => device.steps.filter((s) => s.required && (record.steps || []).includes(s.id) === done).map((s) => s.short).join("; ");
   const say = (words, list) => (list ? fill(words, { list }) : "");
   const steps = [say(APP.callDone, names(true)), say(APP.callLeft, names(false))].filter(Boolean).join(" ");
-  return fill(APP.recordLine, { device: record.name || device.name, ref: record.ref ? fill(APP.recordRef, { ref: record.ref }) : "", risk: device.risk, cause: causeText(device, record), steps, worked: workedLine(device, record) });
+  return fill(APP.recordLine, { device: record.name || device.name, ref: record.ref ? fill(APP.recordRef, { ref: record.ref }) : "", risk: device.risk, cause: causeText(device, record), steps, worked: workedLine(device, record), dates: datesLine(record) });
 }
 // What the person saw when they checked the fix. Only asked after "I've done the steps"
 function workedLine(device, record) {
   if (record.outcome !== "fixed") return "";
   const answer = device.worked[record.worked];
   return " " + (answer ? fill(record.worked === "yes" ? APP.recordWorked : APP.recordFailed, { seen: answer.seen }) + (record.worked === "yes" ? wordOnly(device) : "") : APP.recordUnchecked);
+}
+// The day of the steps and the day of the check: they can be far apart, and a later message needs both (v3.7)
+function datesLine(record) {
+  return (record.outcome && record.at ? " " + fill(APP.recordSavedOn, { date: longDate(record.at) }) : "") + (record.workedAt ? " " + fill(APP.recordCheckedOn, { date: longDate(record.workedAt) }) : "");
+}
+// The record as a whole carries the date of the last thing done in the home
+function lastDate(household, devicesState) {
+  return household.devices.map((d) => devicesState[d.id] || {}).filter((r) => r.outcome).flatMap((r) => [r.at, r.workedAt]).filter(Boolean).sort().pop() || new Date().toISOString();
 }
 // The whole home: every flagged device, the open ones first
 function homeRecord(household, devicesState) {
@@ -251,6 +259,8 @@ function cleanRecord(record) {
     if (r.outcome === "blocked") delete r.outcome;
   }
   if (!WORKED.includes(r.worked) || r.outcome !== "fixed") delete r.worked;
+  if (isNaN(Date.parse(r.at))) delete r.at;
+  if (!["yes", "no"].includes(r.worked) || isNaN(Date.parse(r.workedAt))) delete r.workedAt;
   if (typeof r.name !== "string" || !isValidDeviceName(r.name)) r.name = null;
   const ids = (x) => (Array.isArray(x) ? x.filter((id) => typeof id === "string") : []);
   r.steps = ids(r.steps);
@@ -263,6 +273,24 @@ function cleanRecord(record) {
   else delete r.teachBack;
   return r;
 }
+// Answers of which.html: keep only the kinds and answers that exist
+function cleanWhich(saved) {
+  const w = plainObject(saved);
+  const kinds = WHICH.kinds.map((k) => k.id);
+  const answers = {};
+  Object.entries(plainObject(w.answers)).forEach(([id, a]) => {
+    const x = plainObject(a);
+    if (kinds.includes(id) && WHICH.status.some((o) => o.value === x.value) && x.value !== "todo" && !isNaN(Date.parse(x.at))) answers[id] = { value: x.value, at: x.at };
+  });
+  return { says: WHICH.says.some((o) => o.value === w.says) ? w.says : null, have: Array.isArray(w.have) ? kinds.filter((id) => w.have.includes(id)) : [], answers };
+}
+// The list to work through, likeliest first. Mirai does not live on computers or phones, so that message leaves them out
+function whichList(says, have) {
+  const mine = WHICH.kinds.filter((k) => have.includes(k.id));
+  const smart = mine.filter((k) => k.smart), rest = mine.filter((k) => !k.smart);
+  return { list: says === "computer" ? rest.concat(smart) : says === "smart" ? smart : smart.concat(rest), left: says === "smart" ? rest : [] };
+}
+function longDate(iso) { return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
 function storageAvailable(storage) {
   try {
     const k = "m40707-storage-test";
@@ -312,7 +340,7 @@ function loadState() {
   s = plainObject(s);
   const devices = {};
   Object.entries(plainObject(s.devices)).forEach(([id, r]) => { devices[id] = cleanRecord(r); });
-  return { version: STATE_VERSION, scans: plainObject(s.scans), devices };
+  return { version: STATE_VERSION, scans: plainObject(s.scans), devices, which: cleanWhich(s.which) };
 }
 function saveState(s) {
   try { localStorage.setItem(STORE, JSON.stringify(s)); return true; }
@@ -355,6 +383,8 @@ const ICONS = {
   tablet: [["rect", { x: 4, y: 2, width: 16, height: 20, rx: 2 }], "M11 18h2"],
   console: ["M6 9h12a4 4 0 0 1 0 8l-2-2H8l-2 2a4 4 0 0 1 0-8zM8 11v3M6.5 12.5h3M15 12h.01M17 14h.01"],
   printer: ["M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z"],
+  router: [["rect", { x: 3, y: 13, width: 18, height: 7, rx: 2 }], "M7 16.5h.01M11 16.5h.01M17 13V5M7 13V8"],
+  storage: [["rect", { x: 4, y: 3, width: 16, height: 18, rx: 2 }], "M4 12h16M8 7.5h.01M8 16.5h.01"],
   device: [["circle", { cx: 12, cy: 12, r: 9 }], "M12 7v5l3 3"],
   check: ["M5 12l5 5L20 7"],
   "check-circle": [["circle", { cx: 12, cy: 12, r: 9 }], "M8 12l3 3 5-6"],
@@ -483,7 +513,7 @@ function clearError(form, field) {
 }
 // "Done" and "Not done" on their own lines; the text itself does not change, so copying it gives the same words
 function linesOf(line) {
-  return el("span", {}, line.split(/(?=\b(?:Done|Not done|What was wrong|What is wrong|What Brightline found|Checked by you|Not checked yet)\b)/).map((part) => el("span", { class: "block" }, part)));
+  return el("span", {}, line.split(/(?=\b(?:Done|Not done|What was wrong|What is wrong|What Brightline found|Checked by you|Not checked yet|Saved on)\b)/).map((part) => el("span", { class: "block" }, part)));
 }
 
 function showErrors(form, errors) {
@@ -1252,7 +1282,7 @@ if (page === "fix") {
       // One device, one reference, whatever the answer. Read again here: after Back, this page can be older than the saved answer
       const last = loadState().devices[d.id] || {};
       const ref = last.ref || makeReference();
-      const ok = updateDevice(d.id, { outcome, reason, blockedStep, alsoBlocked, ref, name: name || null, steps: ticked, draft: null, worked: null, at: new Date().toISOString(), recheckedAt: null });
+      const ok = updateDevice(d.id, { outcome, reason, blockedStep, alsoBlocked, ref, name: name || null, steps: ticked, draft: null, worked: null, workedAt: null, at: new Date().toISOString(), recheckedAt: null });
       // No storage: carry the result in the URL (never the name) (F-16)
       location.href = ok ? "done.html?id=" + d.id
         : "done.html?id=" + d.id + "#outcome=" + encodeURIComponent(outcome) + "&ref=" + encodeURIComponent(ref) + "&done=" + encodeURIComponent(ticked.join(",")) + (reason ? "&reason=" + encodeURIComponent(reason) + "&step=" + encodeURIComponent(blockedStep) + (alsoBlocked.length ? "&also=" + encodeURIComponent(alsoBlocked.join(",")) : "") : "");
@@ -1264,7 +1294,7 @@ if (page === "fix") {
 // "No" takes back the tick of the step that did not take effect, so the device is open again.
 function saveWorked(d, record, worked, noStorage) {
   const steps = worked === "no" ? (record.steps || []).filter((id) => id !== d.worked.no.step) : record.steps;
-  if (!noStorage) { updateDevice(d.id, { worked, steps, recheckedAt: null }); location.replace("done.html?id=" + d.id + (new URLSearchParams(location.search).has("fast") ? "&fast=1" : "")); return; }
+  if (!noStorage) { updateDevice(d.id, { worked, steps, recheckedAt: null, workedAt: worked === "yes" || worked === "no" ? new Date().toISOString() : null }); location.replace("done.html?id=" + d.id + (new URLSearchParams(location.search).has("fast") ? "&fast=1" : "")); return; }
   location.hash = "outcome=fixed&ref=" + encodeURIComponent(record.ref) + "&done=" + encodeURIComponent(steps.join(",")) + (worked ? "&worked=" + worked : "");
   location.reload();
 }
@@ -1415,7 +1445,7 @@ if (page === "done") {
     APP.nextSteps[record.outcome === "expected" && allTicked ? "expectedDone" : asking ? "fixedAsk" : failed ? "fixedFailed" : !ASK_OFF && record.outcome === "fixed" && record.worked === "later" ? "fixedLater" : record.outcome].forEach((s) => ul.appendChild(el("li", {}, icon("arrow-right"), el("span", {}, s))));
     // The record covers every flagged device, whatever was answered last
     const lines = homeRecord(h, devicesState);
-    const written = (record.at ? new Date(record.at) : new Date()).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    const written = longDate(lastDate(h, devicesState));
     setTextSafe("#record-date", fill(APP.recordDate, { date: written }));
     setTextSafe("#record-title", fill(APP.recordTitle, { household: h.name }));
     $("#record-list").replaceChildren(...lines.map((x) => el("li", {}, deviceTag(x.device, devicesState[x.device.id]), linesOf(x.line))));
@@ -1488,6 +1518,107 @@ if (page === "done") {
     window.scrollTo(0, 0);
     $("#done-title").focus();               // screen readers announce the result
   }
+}
+
+// --- 5f. Which device could it be? For a message that names none (v3.7) ----------------
+// General advice for the person's own devices. It gives an order to work in and keeps what was done; it never says "found".
+if (page === "which") {
+  setTitle(WHICH.title);
+  setTextSafe("#which-intro", WHICH.intro);
+  setTextSafe("#which-real", WHICH.real);
+  let state = loadState().which;                       // without storage the answers last as long as the page
+  const form = $("#which-form");
+  const result = $("#which-result");
+  const save = () => { const s = loadState(); s.which = state; saveState(s); };
+  const kindOf = (id) => WHICH.kinds.find((k) => k.id === id);
+  const statusLabel = (v) => WHICH.status.find((o) => o.value === v).label;
+  const answerOf = (id) => (state.answers[id] || {}).value || "todo";
+
+  const showForm = () => {
+    result.hidden = true;
+    form.hidden = false;
+    const says = el("fieldset", { id: "says-group", class: "field" }, el("legend", {}, el("h2", { class: "h3" }, WHICH.saysQuestion)),
+      el("div", { class: "choices" }, WHICH.says.map((o) => choice("radio", "says", "says-" + o.value, o.value, o.label))));
+    const have = el("fieldset", { id: "have-group", class: "field", "aria-describedby": "have-hint" }, el("legend", {}, el("h2", { class: "h3" }, WHICH.haveQuestion)),
+      el("p", { class: "hint", id: "have-hint" }, WHICH.haveHint),
+      el("div", { class: "choices choices-2" }, WHICH.kinds.map((k) => choice("checkbox", "have", "have-" + k.id, k.id, k.name))));
+    form.replaceChildren(says, have, el("div", { class: "actions" }, el("button", { class: "button button-primary", type: "submit" }, WHICH.button)));
+    if (state.says) $("#says-" + state.says).checked = true;
+    state.have.forEach((id) => ($("#have-" + id).checked = true));
+    [says, have].forEach(trackChecked);
+  };
+
+  const showList = (focus) => {
+    form.hidden = true;
+    result.hidden = false;
+    const { list, left } = whichList(state.says, state.have);
+    const names = (kinds) => kinds.map((k) => k.name.charAt(0).toLowerCase() + k.name.slice(1)).join("; ");
+    const progress = el("p", { id: "which-progress", role: "status" });
+    const all = el("p", { id: "which-all", hidden: true }, WHICH.allChecked);
+    const record = el("ul", { class: "record-list", id: "which-record" });
+    const lines = () => list.map((k) => {
+      const a = state.answers[k.id];
+      return fill(a ? WHICH.recordLineDate : WHICH.recordLine, { name: k.name, status: statusLabel(answerOf(k.id)).toLowerCase(), date: a ? longDate(a.at) : "" });
+    });
+    const update = () => {
+      const n = list.filter((k) => answerOf(k.id) === "yes").length;
+      progress.textContent = fill(WHICH.progress, { n, total: list.length });
+      all.hidden = n < list.length;
+      record.replaceChildren(...lines().map((x) => el("li", {}, x)));
+    };
+    const startAt = list.find((k) => answerOf(k.id) !== "yes");   // one device open at a time keeps the page short
+    const cards = list.map((k, i) => {
+      const now = el("span", { class: "which-now", id: "now-" + k.id }, statusLabel(answerOf(k.id)));
+      const again = el("p", { class: "which-again", id: "again-" + k.id }, WHICH.again);
+      const group = el("fieldset", { class: "field", id: "status-" + k.id }, el("legend", {}, WHICH.statusQuestion, el("span", { class: "visually-hidden" }, " " + k.name)),
+        el("div", { class: "choices choices-2" }, WHICH.status.map((o) => choice("radio", "status-" + k.id, "status-" + k.id + "-" + o.value, o.value, o.label))));
+      group.querySelector("input[value=" + answerOf(k.id) + "]").checked = true;
+      again.hidden = answerOf(k.id) !== "no";
+      trackChecked(group);
+      group.addEventListener("change", (e) => {
+        if (e.target.value === "todo") delete state.answers[k.id];
+        else state.answers[k.id] = { value: e.target.value, at: new Date().toISOString() };
+        again.hidden = e.target.value !== "no";
+        now.textContent = statusLabel(e.target.value);
+        save();
+        update();
+      });
+      return el("li", { class: "card", id: "kind-" + k.id }, el("details", { class: "details-plain", open: k === startAt }, el("summary", {}, el("h3", {}, icon(k.icon), i + 1 + ". " + k.name), now),
+        el("ol", {}, k.steps.map((s) => el("li", {}, s))), el("p", {}, el("strong", {}, WHICH.checkTitle), " ", k.check), group, again));
+    });
+    const ask = el("p", { class: "ask-text", id: "which-ask-text" }, WHICH.ask);
+    const change = el("button", { class: "button button-secondary", type: "button", id: "which-change" }, WHICH.change);
+    change.addEventListener("click", () => { showForm(); $("#says-group input:checked").focus(); });
+    result.replaceChildren(
+      ...(list.length ? [el("h2", { id: "which-title", tabindex: "-1" }, WHICH.listTitle), el("p", { id: "which-why" }, WHICH.why[state.says])] : [el("h2", { id: "which-title", tabindex: "-1" }, WHICH.onlyLeft)]),
+      list.length && left.length ? el("p", { id: "which-left" }, fill(WHICH.left, { list: names(left) })) : "",
+      el("p", { class: "hint", id: "which-limit" }, WHICH.limit),
+      el("div", { class: "actions" }, change),
+      el("ol", { class: "which-list", id: "which-list", hidden: !list.length }, cards),
+      el("section", { class: "message", id: "which-ask", "aria-labelledby": "which-ask-title" }, el("h2", { class: "h3", id: "which-ask-title" }, WHICH.askTitle), el("p", { class: "hint" }, WHICH.askHint), ask,
+        el("button", { class: "button button-secondary", type: "button", id: "which-ask-copy", "aria-describedby": "which-ask-title" }, APP.copyButton), el("p", { class: "hint", id: "which-ask-copied", role: "status" })),
+      el("section", { class: "card", id: "which-done", "aria-labelledby": "which-done-title", hidden: !list.length }, el("h2", { class: "h3", id: "which-done-title" }, WHICH.recordTitle), progress, all, record,
+        el("button", { class: "button button-secondary", type: "button", id: "which-record-copy" }, APP.recordCopy), el("p", { class: "hint", id: "which-record-copied", role: "status" })),
+      el("p", { class: "hint", id: "which-source" }, WHICH.source));
+    update();
+    copyOnClick("#which-ask-copy", "#which-ask-copied", ask, () => ask.textContent);
+    copyOnClick("#which-record-copy", "#which-record-copied", record, () => [WHICH.recordFirst].concat(lines()).join("\n"), APP.copyRecordDone, APP.copyRecordFailed);
+    if (focus) { window.scrollTo(0, 0); $("#which-title").focus(); }
+  };
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    const errors = [];
+    if (!data.get("says")) errors.push({ field: "says-group", text: WHICH.errorSays });
+    if (!data.getAll("have").length) errors.push({ field: "have-group", text: WHICH.errorHave });
+    showErrors(form, errors);
+    if (errors.length) return;
+    state = { says: data.get("says"), have: data.getAll("have"), answers: state.answers };
+    save();
+    showList(true);
+  });
+  if (state.says && state.have.length) showList(false); else showForm();
 }
 
 // After Back, some browsers show a frozen copy of the page. Load it again so the

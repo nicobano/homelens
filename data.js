@@ -12,7 +12,7 @@ const APP = {
   serviceName: "HomeLens",
   orgName: "Brightline Broadband",   // fictional organisation
   refPrefix: "HL",
-  version: "3.6",                     // shown in the footer (F-26)
+  version: "3.7",                     // shown in the footer (F-26)
   orgByline: "by Brightline Broadband",
   sampleBadge: "Sample data",
 
@@ -27,6 +27,8 @@ const APP = {
   // A fake alert is an easy trick, so the page says how to tell (threat model)
   realMessageTitle: "Is a message like this real?",
   realMessageText: "Brightline never asks for a password, a code or a payment. Not sure? Call the number on your bill, or ask the person who pays it.",
+  // A provider often cannot tell which device it is: the way on for that message is which.html (v3.7)
+  noDeviceLink: "My message does not say which device",
   sampleNotice: "Sample data: nothing is scanned.",
   sampleHome: "Sample home: {household}. {summary}.",
   otherHomes: "Demo options: another home, or a check that fails",
@@ -66,6 +68,7 @@ const APP = {
       "\u201cDid it work?\u201d: a check you do yourself, with a result that depends on what you saw",
       "Who can help when you cannot do a step, and a message to copy",
       "A record of what is done and what is left",
+      "\u201cWhich device could it be?\u201d: where to start when the message names no device",
       "Saving sample results in this browser only, and resetting the demo",
       "The privacy page and the in-browser tests"
     ],
@@ -381,13 +384,15 @@ const APP = {
   // One record for the whole home, so the last page answers for every device and not only for the last one (I-85)
   recordTitle: "Your record: {household}",
   recordIntro: "Nothing is sent to Brightline. If you call, read this out, because the adviser cannot see it.",
-  recordLine: "{device}{ref}. Risk at the check: {risk}. {cause} {steps}{worked}",
+  recordLine: "{device}{ref}. Risk at the check: {risk}. {cause} {steps}{worked}{dates}",
   causeFound: "What Brightline found: {cause}",
   causeWas: "What was wrong: {cause}",
   causeIs: "What is wrong: {cause}",
   recordRef: " (reference {ref})",
   recordFirst: "HomeLens record for {household}, {date}.",
   recordDate: "Written on {date}.",
+  recordSavedOn: "Saved on {date}.",      // each device has its own dates: the steps and the check can be days apart (v3.7)
+  recordCheckedOn: "Checked on {date}.",
   recordCopy: "Copy the record",
   recordShared: "Anyone who uses this browser can open this record.",
   recordDelete: "Delete all saved answers",
@@ -661,3 +666,79 @@ const HOUSEHOLDS = [
     ]
   }
 ];
+
+// ---- Which device could it be? (which.html, v3.7) ----
+// Order of the smart devices: what 95 warned customers of one Dutch provider named as the infected device
+// (Rodriguez et al., 2021, Table 4: camera 36, storage drive 9, recorder 2, router 2, printer 2). TVs, plugs and
+// speakers are on Virgin Media's list for Mirai. The order says where to start, never which device it is.
+const WHICH = {
+  title: "Which device could it be?",
+  intro: "Your provider sees one connection for the whole home, so it often cannot tell which device is infected. Two questions give you a place to start.",
+  real: "This page is not a sample: it is general advice for your own devices. HomeLens cannot see them.",
+  saysQuestion: "What does your message say?",
+  says: [
+    { value: "smart", label: "It names Mirai, or a smart device such as a camera" },
+    { value: "computer", label: "It names a computer or a phone, or a virus such as Flubot" },
+    { value: "none", label: "Only that a device may be infected" }
+  ],
+  haveQuestion: "What do you have on your Wi-Fi?",
+  haveHint: "Tick all that you have. Not sure? Your router's app or page has a list of devices.",
+  button: "Show me where to start",
+  change: "Change my answers",
+  errorSays: "Choose what your message says",
+  errorHave: "Tick at least one thing that you have",
+  listTitle: "Start at the top",
+  why: {
+    smart: "Cameras come first because most customers warned about Mirai named one. Yours may be different.",
+    computer: "Computers and phones come first because your message points to them.",
+    none: "Smart devices come first because a virus scan on a computer cannot see them."
+  },
+  left: "Not on the list: {list}. Mirai lives on smart devices, not on computers or phones.",
+  onlyLeft: "Mirai lives on smart devices, not on computers or phones. Look in your router's list for a device you forgot, or ask your provider.",
+  statusQuestion: "How far are you?",
+  status: [
+    { value: "todo", label: "Not done yet" },
+    { value: "later", label: "Steps done, not checked" },
+    { value: "yes", label: "Checked: it worked" },
+    { value: "no", label: "Checked: it did not work" }
+  ],
+  checkTitle: "Then check:",
+  again: "Do the steps again, or ask the maker for help. Until then, keep it off the Wi-Fi if you can.",
+  progress: "{n} of {total} checked",
+  limit: "HomeLens cannot tell which of these caused the message, or if your home is safe.",
+  allChecked: "You have checked everything on your list. If another message comes, something is still wrong: ask your provider the questions below.",
+  askTitle: "Ask your provider",
+  askHint: "They may know more than the message says. Copy this and send it, or read it out.",
+  ask: "You told me that a device in my home may be infected. What is the name of the infection? On what date and at what time did you last see it? If you see it again, can you tell me the new date and time?",
+  recordTitle: "What you have done",
+  recordLine: "{name}: {status}.",
+  recordLineDate: "{name}: {status}, {date}.",
+  recordFirst: "HomeLens list for a message that names no device.",
+  source: "Sources: Rodr\u00edguez et al. (2021) for the order, and Virgin Media and the NCSC for the steps. No security expert has checked this list.",
+  kinds: [
+    { id: "camera", icon: "camera", name: "Camera or video doorbell", smart: true,
+      steps: ["Reset it to its factory settings. The maker's help page shows how.", "Set a new password that you use nowhere else.", "Install any update in its app."],
+      check: "Try the old password. It should say no." },
+    { id: "storage", icon: "storage", name: "Storage drive on the network (NAS)", smart: true,
+      steps: ["Do not reset it: that can delete your files. Follow the maker's page about infected drives.", "Set a new password that you use nowhere else.", "Install any update, and turn off access from outside your home."],
+      check: "Try the old password. It should say no." },
+    { id: "recorder", icon: "tv", name: "Video recorder for cameras", smart: true,
+      steps: ["Save the recordings that you need. Then reset it to its factory settings.", "Set a new password that you use nowhere else.", "Install any update."],
+      check: "Try the old password. It should say no." },
+    { id: "router", icon: "router", name: "Router", smart: true,
+      steps: ["Restart it.", "Set a new password for its settings page. This is not the Wi-Fi password.", "Install any update, and turn off access from outside your home."],
+      check: "Open its settings page with the old password. It should say no." },
+    { id: "printer", icon: "printer", name: "Printer", smart: true,
+      steps: ["Turn it off and on again.", "Set a password for its settings page, if it has one.", "Install any update."],
+      check: "Look for updates again. It should find none." },
+    { id: "tv", icon: "tv", name: "Smart TV, TV stick or box", smart: true,
+      steps: ["Turn it off at the wall and on again.", "Remove any app that you do not know.", "Install any update in its settings."],
+      check: "Look for updates again. It should find none." },
+    { id: "other", icon: "plug", name: "Smart plug, speaker or something else", smart: true,
+      steps: ["Reset it to its factory settings. The maker's help page shows how.", "Set a new password in its app.", "Install any update in its app."],
+      check: "Sign in to its app with the old password. It should say no." },
+    { id: "computer", icon: "laptop", name: "Computer, phone or tablet", smart: false,
+      steps: ["Install any update.", "Run a full virus scan, and remove what it finds.", "Change your email password on a device that you trust."],
+      check: "Run the scan again. It should find nothing. It says nothing about your other devices." }
+  ]
+};

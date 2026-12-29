@@ -63,6 +63,12 @@ function measure() {
     await page.goto(B + url);
     await look(url);
   }
+  await page.goto(B + "which.html");
+  await look("which.html");
+  await page.check("#says-none");
+  for (const id of ["camera", "router", "computer"]) await page.check("#have-" + id);
+  await page.click("#which-form button[type=submit]");
+  await look("which.html, list");
   await page.goto(B + "fix.html?id=cam1");
   await page.click("#fix-form button[type=submit]");
   await look("fix.html with an error");

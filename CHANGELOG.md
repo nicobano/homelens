@@ -2,6 +2,19 @@
 
 Format (from Week 3): **Observed → Evidence → Severity → Change → Linked to → Next test**.
 
+## v3.7 · a message that names no device, and the day of the check (29 Dec 2026)
+**Where the evidence comes from:** three reviews of v3.6, public messages by warned customers of one UK provider, and published studies. No participant has tried this version. Log: `docs/iteration/v3.7-check-log.md`.
+
+| In v3.6 | Change in v3.7 | Severity | Linked to | Test |
+|---|---|---|---|---|
+| HomeLens started from a device that the provider names. Real warnings often name none | "My message does not say which device" on the start page leads to `which.html`: two questions, then the person's own kinds of device in order, each with steps and one check | 4 | HL-01, HL-03, HL-04 | T-216 to T-227, T-229 |
+| A check made on another day kept the date of the steps | The record gives both dates for each device, and its own date is the last thing done | 3 | HL-04 | T-228 |
+
+- **Why this order:** of 95 warned customers in one Dutch study, 36 named a camera, 9 a storage drive, 2 a recorder, 2 a router and 2 a printer (Rodríguez et al., 2021, https://doi.org/10.1093/cybsec/tyab015). 33 named a Raspberry Pi, which is left out: few homes have one. That is a judgement, not a measure.
+- **What the page never says:** which device it was, or that the home is safe.
+- **What did not change:** the sample journey, except for the dates in the record.
+- **Tests:** 229 (T-216 to T-229 are new).
+
 ## v3.6 · "Did it work?" (29 Dec 2026)
 **Where the evidence comes from:** reviews of v2.2 and of the builds after it, and scripts. The builds between v2.2 and v3.6 were not published. This repository holds no record of a user test of this version. Log: `docs/iteration/v3.6-check-log.md`.
 

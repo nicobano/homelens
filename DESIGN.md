@@ -1,4 +1,4 @@
-# HomeLens · design system (v3.6, "home condition report")
+# HomeLens · design system (v3.7, "home condition report")
 
 Redesign of v1.0. Tokens live in `styles.css` §1.
 
@@ -78,3 +78,7 @@ No inline styles (CSP), every test hook id, status never by colour alone, 48 px 
 - Green is for a home where every device is done **and checked**. Until then the icon is a clock or a question mark.
 - The limit ("HomeLens cannot see your devices...") stands under the title of every checked result.
 - The yellow dashed edge is kept for what is simulated.
+
+## v3.7 amendments
+- `which.html` uses the same tiles, folds and cards. One device is open at a time, the first that is not checked.
+- It has no yellow: nothing on it is simulated. It says so in a sentence, because the header still shows "Sample data".
