@@ -2,6 +2,18 @@
 
 Format (from Week 3): **Observed → Evidence → Severity → Change → Linked to → Next test**.
 
+## v3.9 · the way on for a message that names no device is easier to see (1 Jan 2027)
+**Where the evidence comes from:** three observations about v3.8 noted by the author. This repository holds no record of a user test. Nobody has tried v3.9. Log: `docs/iteration/v3.9-check-log.md`.
+
+| In v3.8 | Change in v3.9 | Severity | Linked to | Test |
+|---|---|---|---|---|
+| "See my devices" drew attention away from the link "My message does not say which device" | The link looks like a button, as wide as the other on a phone. "See my devices" stays where it was | 2 | HL-01 | T-237 |
+| The router's settings password was taken for the Wi-Fi password | The step says that the Wi-Fi password stays the same, and where the login often is. The check says which password to try | 2 | HL-03 | T-238 |
+| The first device opens by itself, so choosing it does not show that the order was understood | The page says why smart devices come in that order. The first device still opens by itself | 2 | HL-02 | T-239 |
+
+- **What did not change:** the order of the list, the sample journey and the saved answers.
+- **Tests:** 239 (T-237 to T-239 are new).
+
 ## v3.8 · the list asks for the steps first, and no comparison mode (1 Jan 2027)
 **Where the evidence comes from:** three reviews of v3.7, each fault repeated on the page. No participant has tried this version. Log: `docs/iteration/v3.8-check-log.md`.
 

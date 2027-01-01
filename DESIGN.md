@@ -1,4 +1,4 @@
-# HomeLens · design system (v3.8, "home condition report")
+# HomeLens · design system (v3.9, "home condition report")
 
 Redesign of v1.0. Tokens live in `styles.css` §1.
 
@@ -86,3 +86,6 @@ No inline styles (CSP), every test hook id, status never by colour alone, 48 px 
 ## v3.8 amendments
 - On `which.html` each step is a tick box, as on the fix page. The check has its own button, because arrow keys pass over the answers of a radio group.
 - After a failed check the focus goes to the step to do again.
+
+## v3.9 amendments
+- On the start page, the way on for a message that names no device is a secondary button, under the message. It used to be a text link.

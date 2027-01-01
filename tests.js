@@ -2402,3 +2402,35 @@ test("T-236 Accessible: a question with an error keeps its own hint, also after 
   await app.click("#which-form button[type=submit]");
   expect(app.find("#have-group").getAttribute("aria-describedby")).toBe("have-hint");
 });
+
+// --- v3.9: the way on for a message that names no device is easier to see (T-237 to T-239) ---------
+test("T-237 Entry: the way on for a message with no device is a button, above 'See my devices'", async (app) => {
+  await app.open("index.html");
+  const way = app.find("#no-device"), main = app.find("#start-form button[type=submit]");
+  const box = way.getBoundingClientRect(), style = W().getComputedStyle(way);
+  expect(box.height >= 44).toBe(true);
+  expect(parseFloat(style.borderTopWidth) >= 1 && style.borderTopStyle === "solid").toBe(true);
+  expect(Boolean(way.compareDocumentPosition(main) & 4)).toBe(true);        // 4: main comes after it
+});
+
+test("T-238 Which: the router's step says which password, and that the Wi-Fi one stays", async (app) => {
+  await app.open("which.html");
+  await app.choose("#says-none");
+  await app.choose("#have-router");
+  await app.click("#which-form button[type=submit]");
+  const step = app.text("#steps-router");
+  expect(step).toContain("settings page");
+  expect(step).toContain("Your Wi-Fi password stays the same");
+  expect(step).toContain("sticker");
+  expect(WHICH.kinds.find((k) => k.id === "router").check).toContain("not the Wi-Fi one");
+});
+
+test("T-239 Which: with no device named, the page says where the order comes from", async (app) => {
+  await app.open("which.html");
+  await app.choose("#says-none");
+  await app.choose("#have-router");
+  await app.choose("#have-tv");
+  await app.click("#which-form button[type=submit]");
+  expect(app.text("#which-why")).toContain("virus scan");
+  expect(app.text("#which-why")).toContain("one study");
+});

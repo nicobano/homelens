@@ -12,7 +12,7 @@ const APP = {
   serviceName: "HomeLens",
   orgName: "Brightline Broadband",   // fictional organisation
   refPrefix: "HL",
-  version: "3.8",                     // shown in the footer (F-26)
+  version: "3.9",                     // shown in the footer (F-26)
   orgByline: "by Brightline Broadband",
   sampleBadge: "Sample data",
 
@@ -666,7 +666,7 @@ const HOUSEHOLDS = [
   }
 ];
 
-// ---- Which device could it be? (which.html, v3.7 and v3.8) ----
+// ---- Which device could it be? (which.html, v3.7 to v3.9) ----
 // Order of the smart devices: what 95 warned customers of one Dutch provider named as the infected device
 // (Rodriguez et al., 2021, Table 4: camera 36, storage drive 9, recorder 2, router 2, printer 2). TVs, plugs and
 // speakers are on Virgin Media's list for Mirai. The order says where to start, never which device it is.
@@ -691,7 +691,7 @@ const WHICH = {
   why: {
     smart: "Cameras come first: in one study of 95 customers warned about Mirai, 36 named a camera, more than any other device. Yours may be different.",
     computer: "Computers and phones come first because your message points to them.",
-    none: "Smart devices come first because a virus scan on a computer cannot see them."
+    none: "Smart devices come first because a virus scan on a computer cannot see them. Among them, we start with those that warned customers named most often in one study."
   },
   left: "Not on the list: {list}. Your message points to a smart device, not to a computer or a phone.",
   onlyLeft: "Your message points to a smart device, not to a computer or a phone. Look in your router's list for a device you forgot, or ask your provider.",
@@ -745,8 +745,8 @@ const WHICH = {
       steps: ["Save the recordings that you need. Then reset it to its factory settings.", "Set a new password that you use nowhere else.", "Install any update."],
       check: "Try the old password. It should say no." },
     { id: "router", icon: "router", name: "Router", smart: true, covers: 1,
-      steps: ["Restart it.", "Set a new password for its settings page. This is not the Wi-Fi password.", "Install any update, and turn off access from outside your home."],
-      check: "Open its settings page with the old password. It should say no." },
+      steps: ["Restart it.", "Set a new password for the router's own settings page. Your Wi-Fi password stays the same. The address and the login are often on a sticker on the router.", "Install any update, and turn off access from outside your home."],
+      check: "Open the router's settings page with its old password, not the Wi-Fi one. It should say no." },
     { id: "printer", icon: "printer", name: "Printer", smart: true, covers: 2,
       steps: ["Turn it off and on again.", "Set a password for its settings page, if it has one.", "Install any update."],
       check: "Look for updates again. It should find none." },
