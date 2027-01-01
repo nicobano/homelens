@@ -12,7 +12,7 @@ const APP = {
   serviceName: "HomeLens",
   orgName: "Brightline Broadband",   // fictional organisation
   refPrefix: "HL",
-  version: "3.9",                     // shown in the footer (F-26)
+  version: "3.10",                    // shown in the footer (F-26)
   orgByline: "by Brightline Broadband",
   sampleBadge: "Sample data",
 
@@ -345,6 +345,7 @@ const APP = {
   errorWorked: "Choose what you saw",
   workedYes: "You checked: {seen}. This is your result.",
   notSafe: "HomeLens cannot see your devices, so it cannot tell if your home is safe.",   // under the title of every checked result (v3.6)
+  notSafeEnd: "You do not need to contact Brightline now. If it warns you again, something is still wrong.",   // only when the whole home is done (v3.10)
   workedCovers: { one: "Your check covers step {n}. For step {others}, HomeLens has only your word.", many: "Your check covers step {n}. For steps {others}, HomeLens has only your word." },
   workedNo: "You checked: {seen}. Something in step {n} did not take effect, so we took its tick away. Do it again, then check once more.",
   workedNoTitle: "Do step {n} again",
@@ -386,6 +387,7 @@ const APP = {
   recordLine: "{device}{ref}. Risk at the check: {risk}. {cause} {steps}{worked}{dates}",
   causeFound: "What Brightline found: {cause}",
   causeWas: "What was wrong: {cause}",
+  causeWasAll: "What was wrong. {list}",        // the end names the cause of every device (v3.10)
   causeIs: "What is wrong: {cause}",
   recordRef: " (reference {ref})",
   recordFirst: "HomeLens record for {household}, {date}.",
@@ -666,7 +668,7 @@ const HOUSEHOLDS = [
   }
 ];
 
-// ---- Which device could it be? (which.html, v3.7 to v3.9) ----
+// ---- Which device could it be? (which.html, v3.7 to v3.10) ----
 // Order of the smart devices: what 95 warned customers of one Dutch provider named as the infected device
 // (Rodriguez et al., 2021, Table 4: camera 36, storage drive 9, recorder 2, router 2, printer 2). TVs, plugs and
 // speakers are on Virgin Media's list for Mirai. The order says where to start, never which device it is.
@@ -716,6 +718,8 @@ const WHICH = {
     no: "It did not work. Do step {step} again, tick it and check again."
   },
   saved: "Saved. Go on to the next device on your list, if there is one.",
+  savedLater: "Saved as not checked yet. Come back to this page when you have looked.",
+  savedNowhere: "This browser could not save it. Your answer stays only while this page is open.",
   progress: "{n} of {total} checked",
   limit: "HomeLens cannot tell which of these caused the message, or if your home is safe.",
   allChecked: "You have checked everything on your list. If another message comes, something is still wrong: ask your provider the questions below.",

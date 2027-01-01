@@ -1,6 +1,6 @@
 > **History: this reviews v1.0 of 21 December 2026 and is kept as it was.** The `/tmp/...` evidence paths no longer exist. For later versions see `CHANGELOG.md` and `docs/iteration/`.
 >
-> What has changed since, up to v3.9:
+> What has changed since, up to v3.10:
 >
 > | Open in this review | Now |
 > |---|---|

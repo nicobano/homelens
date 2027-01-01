@@ -1290,7 +1290,10 @@ if (page === "fix") {
       // One device, one reference, whatever the answer. Read again here: after Back, this page can be older than the saved answer
       const last = loadState().devices[d.id] || {};
       const ref = last.ref || makeReference();
-      const ok = updateDevice(d.id, { outcome, reason, blockedStep, alsoBlocked, ref, name: name || null, steps: ticked, draft: null, worked: null, workedAt: null, at: new Date().toISOString(), recheckedAt: null });
+      // A new name does not undo a check: same steps, same answer, only the name is different (v3.10)
+      const onlyName = last.outcome === "fixed" && outcome === "fixed" && last.worked === "yes" && (last.name || null) !== (name || null) && [...(last.steps || [])].sort().join() === [...ticked].sort().join();
+      const check = onlyName ? { worked: last.worked, workedAt: last.workedAt, at: last.at, recheckedAt: last.recheckedAt } : { worked: null, workedAt: null, at: new Date().toISOString(), recheckedAt: null };
+      const ok = updateDevice(d.id, Object.assign({ outcome, reason, blockedStep, alsoBlocked, ref, name: name || null, steps: ticked, draft: null }, check));
       // No storage: carry the result in the URL (never the name) (F-16)
       location.href = ok ? "done.html?id=" + d.id
         : "done.html?id=" + d.id + "#outcome=" + encodeURIComponent(outcome) + "&ref=" + encodeURIComponent(ref) + "&done=" + encodeURIComponent(ticked.join(",")) + (reason ? "&reason=" + encodeURIComponent(reason) + "&step=" + encodeURIComponent(blockedStep) + (alsoBlocked.length ? "&also=" + encodeURIComponent(alsoBlocked.join(",")) : "") : "");
@@ -1438,7 +1441,11 @@ if (page === "done") {
     }
 
     setTextSafe("#cause", causeText(d, record));
-    $("#cause").hidden = homeFinished && sum.flagged > 1 && !sum.unchecked;   // the record below names every device
+    // The end says again what was wrong with every device, so the reason is there too, not only the steps (v3.10)
+    if (homeFinished && !sum.unchecked && record.outcome === "fixed") {
+      setTextSafe("#not-safe", APP.notSafe + " " + APP.notSafeEnd);
+      if (sum.flagged > 1) setTextSafe("#cause", fill(APP.causeWasAll, { list: h.devices.filter((x) => x.state === "attention").map((x) => displayName(x) + ": " + x.cause).join(" ") }));
+    } else $("#cause").hidden = homeFinished && sum.flagged > 1 && !sum.unchecked;
     setTextSafe("#household-progress", fill(APP.householdChecked, { n: sum.fixed - sum.unchecked, total: sum.flagged, household: h.name }) + (sum.unchecked ? ". " + fill(sum.open ? APP.leftBoth : APP.leftCheck, { u: sum.unchecked, o: sum.open }) : failed ? ". " + fill(APP.leftFix, { o: sum.open }) : "")
       + (sum.expected && record.outcome === "fixed" ? ". " + fill(APP.leftExpected, { n: sum.expected }) : "") + (homeFinished && record.outcome !== "fixed" ? ". " + APP.nothingLeft : "")
       + (record.outcome !== "fixed" && stillOpen.length ? ". " + count(APP.alsoOpen, stillOpen.length, { name: displayName(stillOpen[0]) }) : ""));
@@ -1537,7 +1544,7 @@ if (page === "which") {
   let state = loadState().which;                       // without storage the answers last as long as the page
   const form = $("#which-form");
   const result = $("#which-result");
-  const save = () => { const s = loadState(); s.which = state; saveState(s); };
+  const save = () => { const s = loadState(); s.which = state; return saveState(s); };
   const statusOf = (k) => whichStatus(k, state.answers[k.id]);
   const statusText = (k) => fill(WHICH.status[statusOf(k)], { n: ((state.answers[k.id] || {}).steps || []).length, total: k.steps.length, step: k.covers + 1 });
 
@@ -1600,15 +1607,17 @@ if (page === "which") {
       const syncSteps = trackChecked(steps), syncCheck = trackChecked(check);
       const keep = (a) => {
         if (a.steps.length || a.worked) state.answers[k.id] = a; else delete state.answers[k.id];
-        save();
+        const ok = save();
         draw();
         update();
+        return ok;
       };
       steps.addEventListener("change", () => {
         const was = state.answers[k.id] || {}, at = new Date().toISOString();
         const a = { steps: boxes.filter((b) => b.checked).map((b) => Number(b.value)), at };
+        const stillFailed = was.worked === "no" && !a.steps.includes(k.covers);
         if (a.steps.length === k.steps.length) a.stepsAt = at;
-        if (was.worked === "no" && !a.steps.includes(k.covers)) a.worked = "no";    // still to do again
+        if (stillFailed) { a.worked = "no"; a.at = was.at; }      // still to do again, and the day of the failed check stays (v3.10)
         keep(a);
       });
       check.addEventListener("submit", (e) => {
@@ -1616,7 +1625,9 @@ if (page === "which") {
         const worked = new FormData(check).get("worked-" + k.id), a = Object.assign({}, state.answers[k.id]);
         if (worked === "later") { delete a.worked; a.at = a.stepsAt || a.at; } else Object.assign(a, { worked, at: new Date().toISOString() });
         if (worked === "no") a.steps = a.steps.filter((n) => n !== k.covers);       // the step that the check covers did not work
-        keep(a);
+        const ok = keep(a);
+        // Every answer gets a reply, and it says "saved" only when it was (v3.10)
+        if (worked !== "no") saved.textContent = !ok ? WHICH.savedNowhere : worked === "later" ? WHICH.savedLater : WHICH.saved;
         if (worked === "no") boxes[k.covers].focus();
       });
       draw();

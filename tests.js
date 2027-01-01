@@ -2434,3 +2434,68 @@ test("T-239 Which: with no device named, the page says where the order comes fro
   expect(app.text("#which-why")).toContain("virus scan");
   expect(app.text("#which-why")).toContain("one study");
 });
+
+// --- v3.10: every answer gets a reply, a check is not lost, and the end says what was wrong (T-240 to T-244) ---------
+test("T-240 Which: 'I have not checked yet' gets a reply, and the device stays unchecked", async (app) => {
+  await whichAnswers(app, "none", ["router"]);
+  await whichSteps(app, "router");
+  expect(app.text("#saved-router")).toBe("");
+  await app.choose("#worked-router-later");
+  await app.click("#save-router");
+  expect(app.text("#saved-router")).toBe(WHICH.savedLater);
+  expect(app.text("#now-router")).toBe(WHICH.status.later);
+  await app.choose("#worked-router-yes");
+  await app.click("#save-router");
+  expect(app.text("#saved-router")).toBe(WHICH.saved);
+});
+
+test("T-241 Which: another step changed after a failed check keeps the day of that check", async (app) => {
+  await whichAnswers(app, "none", ["router"]);
+  await whichSteps(app, "router", "no");
+  const s = SAVED(), k = WHICH.kinds.find((x) => x.id === "router");
+  s.which.answers.router.at = "2026-12-20T10:00:00.000Z";
+  localStorage.setItem("m40707-homelens", JSON.stringify(s));
+  await app.open("which.html");
+  const other = app.find("#step-router-" + (k.covers === 0 ? 2 : 1)), had = SAVED().which.answers.router.steps.length;
+  other.checked = false;
+  other.dispatchEvent(new Event("change", { bubbles: true }));
+  expect(SAVED().which.answers.router.steps.length).toBe(had - 1);
+  expect(SAVED().which.answers.router.worked).toBe("no");
+  expect(SAVED().which.answers.router.at).toBe("2026-12-20T10:00:00.000Z");
+});
+
+test("T-242 Act: a new name for a checked device keeps its check; the same form with no change asks again", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "yes");
+  const before = SAVED().devices[CAM.id];
+  await app.open("fix.html?id=" + CAM.id);
+  app.find("#device-name").value = "Door camera";
+  await app.click("#fix-form button[type=submit]");
+  const after = SAVED().devices[CAM.id];
+  expect(after.name).toBe("Door camera");
+  expect(after.worked).toBe("yes");
+  expect(after.workedAt).toBe(before.workedAt);
+  await app.open("fix.html?id=" + CAM.id);
+  await app.click("#fix-form button[type=submit]");
+  expect(SAVED().devices[CAM.id].worked).toBe(null);
+});
+
+test("T-243 Confirm: the end of the home says what was wrong with every device", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "yes");
+  expect(app.text("#not-safe")).toBe(APP.notSafe);
+  await doSteps(app, TV);
+  await answerWorked(app, "yes");
+  expect(app.find("#cause").hidden).toBe(false);
+  expect(app.text("#cause")).toContain(CAM.name + ": " + CAM.cause);
+  expect(app.text("#cause")).toContain(TV.name + ": " + TV.cause);
+});
+
+test("T-244 Confirm: only the end of the home says that nobody has to be asked, and when that changes", async (app) => {
+  await doSteps(app, CAM);
+  await answerWorked(app, "yes");
+  expect(app.text("#not-safe").includes(APP.notSafeEnd)).toBe(false);
+  await doSteps(app, TV);
+  await answerWorked(app, "yes");
+  expect(app.text("#not-safe")).toBe(APP.notSafe + " " + APP.notSafeEnd);
+});

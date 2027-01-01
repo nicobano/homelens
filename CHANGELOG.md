@@ -2,6 +2,20 @@
 
 Format (from Week 3): **Observed → Evidence → Severity → Change → Linked to → Next test**.
 
+## v3.10 · every answer gets a reply, and the end says what was wrong (1 Jan 2027)
+**Where the evidence comes from:** a review of v3.9 on paper and in the code. Nobody has tried v3.10. Log: `docs/iteration/v3.10-check-log.md`.
+
+| In v3.9 | Change in v3.10 | Severity | Linked to | Test |
+|---|---|---|---|---|
+| On `which.html`, saving "I have not checked yet" showed no reply | The page says that it is saved as not checked. If the browser cannot save, the page says so | 2 | HL-03 | T-240 |
+| Another step changed after a failed check moved the day of that check | The day of the failed check stays | 2 | HL-06 | T-241 |
+| A new name for a checked device erased its check | The check stays when only the name changes | 2 | HL-03 | T-242 |
+| The end of the home no longer said what had been wrong | The end names the cause of each device | 2 | HL-05 | T-243 |
+| "HomeLens cannot tell if your home is safe" did not say what to do about it | At the end: no need to contact Brightline now, and what another warning means | 2 | HL-02 | T-244 |
+
+- **Known and left:** a step that cannot be done on `which.html` still gets only general advice. The layout for phones is chosen when the page loads.
+- **Tests:** 244 (T-240 to T-244 are new).
+
 ## v3.9 · the way on for a message that names no device is easier to see (1 Jan 2027)
 **Where the evidence comes from:** three observations about v3.8 noted by the author. This repository holds no record of a user test. Nobody has tried v3.9. Log: `docs/iteration/v3.9-check-log.md`.
 

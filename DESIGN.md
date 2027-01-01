@@ -1,4 +1,4 @@
-# HomeLens · design system (v3.9, "home condition report")
+# HomeLens · design system (v3.10, "home condition report")
 
 Redesign of v1.0. Tokens live in `styles.css` §1.
 
@@ -89,3 +89,6 @@ No inline styles (CSP), every test hook id, status never by colour alone, 48 px 
 
 ## v3.9 amendments
 - On the start page, the way on for a message that names no device is a secondary button, under the message. It used to be a text link.
+
+## v3.10 amendments
+- The end of the home has three things under the title, in this order: the limit and what to do now, the link to the record, and what was wrong with each device.
