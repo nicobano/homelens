@@ -697,4 +697,7 @@ body[data-page="privacy"] .main .card > h2 .icon { margin-top: calc((1em * var(-
 .which-check { margin: var(--space-4) 0 0; }
 .which-again { margin: var(--space-3) 0 0; font-weight: 700; }
 .which-again:empty { display: none; }
+.which-first { margin: var(--space-3) 0 0; }
+.which-redo { display: block; }
+.which-redo[hidden] { display: none; }
 #which-ask .ask-text { margin: var(--space-3) 0; }

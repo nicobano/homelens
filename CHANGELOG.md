@@ -2,6 +2,19 @@
 
 Format (from Week 3): **Observed → Evidence → Severity → Change → Linked to → Next test**.
 
+## v3.11 · why the first device is first, and answers that say what happened (1 Jan 2027)
+**Where the evidence comes from:** four observations about v3.10 noted by the author. This repository holds no record of a user test. Nobody has tried v3.11. Log: `docs/iteration/v3.11-check-log.md`.
+
+| In v3.10 | Change in v3.11 | Severity | Linked to | Test |
+|---|---|---|---|---|
+| The order of the list is explained above it, not where a person starts | The first device says in one or two sentences why it is first, and that the order of smart devices is a weak guess | 2 | HL-02 | T-245 |
+| After a failed check, one step loses its tick and the reason is further down | The step says "Do this step again" | 1 | HL-03 | T-246 |
+| "Does the camera still accept its old password?": the good answer was "No" | The question asks what the device did, and the answers say it: "It refused the old password" or "It still let me in with the old password". The same for the plug and the speaker | 2 | HL-03 | T-247 |
+| The camera's page left late the question of whether anybody watched the video | "What happened" says that nobody can tell from this if the video was watched | 1 | HL-02 | T-248 |
+
+- **What did not change:** the order of the list, which opens with its first device, the steps and the saved answers.
+- **Tests:** 248 (T-245 to T-248 are new).
+
 ## v3.10 · every answer gets a reply, and the end says what was wrong (1 Jan 2027)
 **Where the evidence comes from:** a review of v3.9 on paper and in the code. Nobody has tried v3.10. Log: `docs/iteration/v3.10-check-log.md`.
 

@@ -12,7 +12,7 @@ const APP = {
   serviceName: "HomeLens",
   orgName: "Brightline Broadband",   // fictional organisation
   refPrefix: "HL",
-  version: "3.10",                    // shown in the footer (F-26)
+  version: "3.11",                    // shown in the footer (F-26)
   orgByline: "by Brightline Broadband",
   sampleBadge: "Sample data",
 
@@ -477,8 +477,8 @@ const HOUSEHOLDS = [
         ],
         explanation: {
           short: "a stranger may be using your hallway camera, because it still has the password it came with.",
-          what: "Last night it sent much more data than usual, to a server it had never contacted before.",
-          why: "Someone who controls a camera could watch the video, or use it to attack other networks. HomeLens cannot tell if anyone watched. The camera\u2019s app may list who has signed in.",
+          what: "Last night it sent much more data than usual, to a server it had never contacted before. Brightline saw how much was sent, not what it was. So nobody can tell from this if the video was watched.",
+          why: "Someone who controls a camera could watch the video, or use it to attack other networks. The camera\u2019s app may list who has signed in.",
           other: "It could be a cloud backup that you turned on. Even then, change the password."
         },
         teachBack: {
@@ -493,12 +493,12 @@ const HOUSEHOLDS = [
           hint: "Look at \u2018In short\u2019 at the top of the explanation."
         },
         worked: {
-          question: "Does the camera still accept its old password?",
+          question: "What did the camera do with its old password?",
           how: "Sign out of the camera's app, then try to sign in with the password it had before you started. Type it twice: a typing mistake is refused too.",
           find: "A password that came with the device is often on its label or in the manual.",
           helper: "sign out and try the old password twice: it should be refused",
-          yes: { label: "No, the old password is refused", seen: "the camera refuses the old password" },
-          no: { label: "Yes, the old password still works", seen: "the old password still works", step: "s1" },
+          yes: { label: "It refused the old password", seen: "the camera refuses the old password" },
+          no: { label: "It still let me in with the old password", seen: "the old password still works", step: "s1" },
           signal: "Simulated re-check by Brightline: no upload to that server since you did the steps."
         },
         steps: [
@@ -587,11 +587,11 @@ const HOUSEHOLDS = [
           hint: "Look at \u2018In short\u2019 at the top of the explanation."
         },
         worked: {
-          question: "Can you still control the speaker from outside your home network?",
+          question: "What did the speaker do with your phone off the home Wi-Fi?",
           how: "On your phone, turn off Wi-Fi and use mobile data. Open the speaker's app and try to play something.",
           helper: "try to play something with your phone off the home Wi-Fi: it should not work",
-          yes: { label: "No, it only works on the home Wi-Fi", seen: "the speaker does not answer from outside the home" },
-          no: { label: "Yes, it still answers from outside", seen: "the speaker still answers from outside the home", step: "s1" },
+          yes: { label: "Nothing: it only works on the home Wi-Fi", seen: "the speaker does not answer from outside the home" },
+          no: { label: "It still played, or still answered", seen: "the speaker still answers from outside the home", step: "s1" },
           signal: "Simulated re-check by Brightline: no log-in attempts have reached the speaker since you did the steps."
         },
         steps: [
@@ -627,12 +627,12 @@ const HOUSEHOLDS = [
           hint: "Look at \u2018In short\u2019 at the top of the explanation."
         },
         worked: {
-          question: "Does the plug still accept its old password?",
+          question: "What did the plug do with its old password?",
           how: "Sign out of the plug's app, then try to sign in with the password it had before you started. Type it twice: a typing mistake is refused too.",
           find: "A password that came with the device is often on its label or in the manual.",
           helper: "sign out and try the old password twice: it should be refused",
-          yes: { label: "No, the old password is refused", seen: "the plug refuses the old password" },
-          no: { label: "Yes, the old password still works", seen: "the old password still works", step: "s1" },
+          yes: { label: "It refused the old password", seen: "the plug refuses the old password" },
+          no: { label: "It still let me in with the old password", seen: "the old password still works", step: "s1" },
           signal: "Simulated re-check by Brightline: nothing unusual from the plug since you did the steps."
         },
         steps: [
@@ -668,7 +668,7 @@ const HOUSEHOLDS = [
   }
 ];
 
-// ---- Which device could it be? (which.html, v3.7 to v3.10) ----
+// ---- Which device could it be? (which.html, v3.7 to v3.11) ----
 // Order of the smart devices: what 95 warned customers of one Dutch provider named as the infected device
 // (Rodriguez et al., 2021, Table 4: camera 36, storage drive 9, recorder 2, router 2, printer 2). TVs, plugs and
 // speakers are on Virgin Media's list for Mirai. The order says where to start, never which device it is.
@@ -695,6 +695,14 @@ const WHICH = {
     computer: "Computers and phones come first because your message points to them.",
     none: "Smart devices come first because a virus scan on a computer cannot see them. Among them, we start with those that warned customers named most often in one study."
   },
+  first: {
+    computer: "Why first: your message points to it.",
+    camera: "Why first: 36 of 95 warned customers in one study named a camera, more than any other device here.",
+    storage: "Why first: 9 of 95 warned customers in one study named a storage drive, more than any device below it.",
+    smart: "Why first: your message points to a smart device. Between yours, the order is only a weak guess, so check them all.",
+    none: "Why first: a virus scan on a computer cannot check it. Between smart devices, the order is only a weak guess, so check them all."
+  },
+  again: "Do this step again",
   left: "Not on the list: {list}. Your message points to a smart device, not to a computer or a phone.",
   onlyLeft: "Your message points to a smart device, not to a computer or a phone. Look in your router's list for a device you forgot, or ask your provider.",
   stepsTitle: "Tick each step when it is done",

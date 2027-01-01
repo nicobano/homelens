@@ -1562,6 +1562,8 @@ if (page === "which") {
     [says, have].forEach(trackChecked);
   };
 
+  // One short reason on the first device: the order has to make sense where the person starts (v3.11)
+  const firstReason = (k) => !k.smart ? WHICH.first.computer : WHICH.first[k.id] || (state.says === "smart" ? WHICH.first.smart : WHICH.first.none);
   const showList = (focus) => {
     form.hidden = true;
     result.hidden = false;
@@ -1593,12 +1595,15 @@ if (page === "which") {
       const say = el("p", { class: "which-again", id: "say-" + k.id, role: "status" });          // above the question: what to do now
       const saved = el("p", { class: "which-again", id: "saved-" + k.id, role: "status" });      // under the button: the check is saved
       const boxes = [...steps.querySelectorAll("input")];
+      const again = el("strong", { class: "which-redo", id: "redo-" + k.id, hidden: true }, WHICH.again);   // on the step itself, not only above the list (v3.11)
+      boxes[k.covers].nextElementSibling.append(" ", again);
       const draw = () => {
         const a = state.answers[k.id] || { steps: [] };
         boxes.forEach((b, n) => (b.checked = a.steps.includes(n)));
         check.hidden = a.steps.length < k.steps.length;
         check.querySelector("input[value=" + (a.worked === "yes" ? "yes" : "later") + "]").checked = true;
         now.textContent = statusText(k);
+        again.hidden = statusOf(k) !== "no";
         say.textContent = fill(WHICH.say[statusOf(k)] || "", { step: k.covers + 1 });
         saved.textContent = statusOf(k) === "yes" ? WHICH.saved : "";
         syncSteps();
@@ -1632,7 +1637,7 @@ if (page === "which") {
       });
       draw();
       return el("li", { class: "card", id: "kind-" + k.id }, el("details", { class: "details-plain", open: k === startAt }, el("summary", {}, el("h3", {}, icon(k.icon), i + 1 + ". " + k.name), now),
-        steps, el("p", { class: "hint" }, WHICH.stepsHint), say, check, saved));
+        i === 0 && list.length > 1 ? el("p", { class: "which-first", id: "which-first" }, firstReason(k)) : "", steps, el("p", { class: "hint" }, WHICH.stepsHint), say, check, saved));
     });
     const ask = el("p", { class: "ask-text", id: "which-ask-text" }, WHICH.ask);
     const change = el("button", { class: "button button-secondary", type: "button", id: "which-change" }, WHICH.change);

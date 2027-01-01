@@ -2499,3 +2499,41 @@ test("T-244 Confirm: only the end of the home says that nobody has to be asked, 
   await answerWorked(app, "yes");
   expect(app.text("#not-safe")).toBe(APP.notSafe + " " + APP.notSafeEnd);
 });
+
+// --- v3.11: why the first device is first, which step to repeat, and answers that say what happened (T-245 to T-248) ---------
+test("T-245 Which: the first device, and only the first, says why it is first", async (app) => {
+  const fresh = (says, have) => { localStorage.removeItem("m40707-homelens"); return whichAnswers(app, says, have); };
+  await fresh("none", ["router", "tv", "computer"]);
+  expect(app.text("#kind-router #which-first")).toBe(WHICH.first.none);
+  expect(app.all("#which-list .which-first").length).toBe(1);
+  await fresh("smart", ["camera", "tv"]);
+  expect(app.text("#kind-camera #which-first")).toBe(WHICH.first.camera);
+  await fresh("smart", ["router", "tv"]);
+  expect(app.text("#kind-router #which-first")).toBe(WHICH.first.smart);
+  await fresh("computer", ["tv", "computer"]);
+  expect(app.text("#kind-computer #which-first")).toBe(WHICH.first.computer);
+  await fresh("none", ["tv"]);
+  expect(app.all("#which-list .which-first").length).toBe(0);       // one device: there is no order to explain
+});
+
+test("T-246 Which: after a failed check the step to repeat says so itself, until it is ticked again", async (app) => {
+  await whichAnswers(app, "none", ["router"]);
+  const k = WHICH.kinds.find((x) => x.id === "router"), redo = () => app.find("#redo-router");
+  expect(redo().hidden).toBeTrue("nothing to repeat yet");
+  await whichSteps(app, "router", "no");
+  expect(redo().hidden).toBe(false);
+  expect(redo().closest("label").getAttribute("for")).toBe("step-router-" + (k.covers + 1));
+  await pick(app, "#step-router-" + (k.covers + 1));
+  expect(redo().hidden).toBeTrue("ticked again");
+});
+
+test("T-247 Confirm: no answer to the check is a yes that means bad news or a no that means good news", async () => {
+  HOUSEHOLDS.forEach((h) => h.devices.filter((d) => d.worked).forEach((d) => {
+    expect(/^(yes|no)\b/i.test(d.worked.yes.label) || /^(yes|no)\b/i.test(d.worked.no.label)).toBe(false);
+    expect(/^(does|do|did|can|is|are)\b/i.test(d.worked.question)).toBe(false);
+  }));
+});
+
+test("T-248 Understand: the camera's page says early that nobody can tell if the video was watched", async (app) => {
+  expect(CAM.explanation.what).toContain("nobody can tell from this if the video was watched");
+});
