@@ -2,6 +2,23 @@
 
 Format (from Week 3): **Observed → Evidence → Severity → Change → Linked to → Next test**.
 
+## v3.8 · the list asks for the steps first, and no comparison mode (1 Jan 2027)
+**Where the evidence comes from:** three reviews of v3.7, each fault repeated on the page. No participant has tried this version. Log: `docs/iteration/v3.8-check-log.md`.
+
+| In v3.7 | Change in v3.8 | Severity | Linked to | Test |
+|---|---|---|---|---|
+| `index.html?ask=off`, made for a comparison, still took the question "Did it work?" away for the whole visit, so a page could say "done and checked" when nobody had looked | The mode is gone. No address turns the question off | 3 | HL-04 | T-235 |
+| On `which.html` a person could choose "it worked" without confirming one step | Each step has its own tick. "Did it work?" comes only when all are ticked | 3 | HL-03, HL-04 | T-222, T-230 |
+| "It did not work" said to do "the steps" again, not which one | The step that the check covers loses its tick, the focus goes to it, and the question comes back when it is done again | 3 | HL-04 | T-223, T-231 |
+| A list that was not finished could only be found again with the link under the message | The start page says "Carry on with your own list", with the number of devices left | 2 | HL-01 | T-234 |
+| "Most customers warned about Mirai named" a camera: it was 36 of 95 | The page gives the numbers | 2 | HL-02 | T-233 |
+| When a question had an error, a screen reader lost the hint of that question | The hint and the error are both linked | 2 | Accessibility | T-236 |
+
+- **Also:** the page says what to do with two devices of the same kind, and with a step that cannot be done. The record gives the day of the steps and the day of the check for each device on the list.
+- **Answers saved by v3.7 on `which.html` start again,** because they did not say which steps were done. The sample homes keep theirs.
+- **What did not change:** the sample journey.
+- **Tests:** 236 (T-230 to T-236 are new; T-222 to T-227 and T-229 follow the new list).
+
 ## v3.7 · a message that names no device, and the day of the check (29 Dec 2026)
 **Where the evidence comes from:** three reviews of v3.6, public messages by warned customers of one UK provider, and published studies. No participant has tried this version. Log: `docs/iteration/v3.7-check-log.md`.
 

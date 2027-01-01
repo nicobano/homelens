@@ -1,4 +1,4 @@
-# HomeLens · design system (v3.7, "home condition report")
+# HomeLens · design system (v3.8, "home condition report")
 
 Redesign of v1.0. Tokens live in `styles.css` §1.
 
@@ -82,3 +82,7 @@ No inline styles (CSP), every test hook id, status never by colour alone, 48 px 
 ## v3.7 amendments
 - `which.html` uses the same tiles, folds and cards. One device is open at a time, the first that is not checked.
 - It has no yellow: nothing on it is simulated. It says so in a sentence, because the header still shows "Sample data".
+
+## v3.8 amendments
+- On `which.html` each step is a tick box, as on the fix page. The check has its own button, because arrow keys pass over the answers of a radio group.
+- After a failed check the focus goes to the step to do again.

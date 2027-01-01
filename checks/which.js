@@ -1,4 +1,4 @@
-// which.html (v3.7): every answer to the two questions, the page without storage, and the whole page with the keyboard only
+// which.html (v3.7, v3.8): every answer to the two questions, the page without storage, and the whole page with the keyboard only
 const { B, launch } = require("./lib.js");
 (async () => {
   const b = await launch();
@@ -32,7 +32,9 @@ const { B, launch } = require("./lib.js");
   await q.check("#says-none");
   await q.check("#have-camera");
   await q.click("#which-form button[type=submit]");
-  await q.check("#status-camera-yes");
+  for (const n of [1, 2, 3]) await q.check("#step-camera-" + n);
+  await q.check("#worked-camera-yes");
+  await q.click("#save-camera");
   if ((await q.textContent("#which-progress")) !== "1 of 1 checked") bad.push("no storage: progress");
   if (!(await q.isVisible("#storage-notice"))) bad.push("no storage: no notice");
   // 3. Keyboard only
@@ -60,10 +62,18 @@ const { B, launch } = require("./lib.js");
       await tabTo("have-tv"); await k.keyboard.press("Space");
       await k.keyboard.press("Enter");
       await k.waitForSelector("#which-title");
-      await tabTo("status-camera-todo");
-      await k.keyboard.press("ArrowDown"); await k.keyboard.press("ArrowDown");
+      for (const n of [1, 2, 3]) { await tabTo("step-camera-" + n); await k.keyboard.press("Space"); }
+      await tabTo("worked-camera-later");
+      await k.keyboard.press("ArrowDown"); await k.keyboard.press("ArrowDown");      // past "yes" to "no": nothing is saved on the way
+      if ((await k.textContent("#which-progress")) !== "0 of 2 checked") bad.push(`keyboard ${w}: an arrow key saved an answer`);
+      await tabTo("save-camera"); await k.keyboard.press("Enter");
+      if ((await k.evaluate(() => document.activeElement.id)) !== "step-camera-2") bad.push(`keyboard ${w}: focus did not go to the step to do again`);
+      await k.keyboard.press("Space");
+      await tabTo("worked-camera-later");
+      await k.keyboard.press("ArrowDown");
+      await tabTo("save-camera"); await k.keyboard.press("Enter");
       await tabTo("kind-tv SUMMARY"); await k.keyboard.press("Enter");
-      await tabTo("status-tv-todo");
+      await tabTo("step-tv-1");
       await tabTo("which-ask-copy"); await k.keyboard.press("Enter");
       await tabTo("which-record-copy");
       if ((await k.textContent("#which-progress")) !== "1 of 2 checked") bad.push(`keyboard ${w}: progress ` + (await k.textContent("#which-progress")));
