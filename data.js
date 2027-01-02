@@ -12,7 +12,7 @@ const APP = {
   serviceName: "HomeLens",
   orgName: "Brightline Broadband",   // fictional organisation
   refPrefix: "HL",
-  version: "3.11",                    // shown in the footer (F-26)
+  version: "3.12",                    // shown in the footer (F-26)
   orgByline: "by Brightline Broadband",
   sampleBadge: "Sample data",
 
@@ -38,6 +38,10 @@ const APP = {
   sampleNoticeLink: "How HomeLens uses data",
   noHouseholds: "No sample households are set up.",
   resetNotice: "All saved answers were deleted.",
+  resetAsk: "Delete every answer saved in this browser? You cannot get them back.",
+  resetAskList: "That includes the list of your own devices.",
+  resetYes: "Yes, delete them",
+  resetNo: "No, keep them",
   dismiss: "Dismiss",
   storageNotice: "This browser is not saving your progress. You can still finish the check, but your device list will not remember it.",
   noscript: "HomeLens needs JavaScript to run the sample check. Turn on JavaScript, or open it in another browser. Nothing on your network is affected.",
@@ -668,7 +672,7 @@ const HOUSEHOLDS = [
   }
 ];
 
-// ---- Which device could it be? (which.html, v3.7 to v3.11) ----
+// ---- Which device could it be? (which.html, v3.7 to v3.12) ----
 // Order of the smart devices: what 95 warned customers of one Dutch provider named as the infected device
 // (Rodriguez et al., 2021, Table 4: camera 36, storage drive 9, recorder 2, router 2, printer 2). TVs, plugs and
 // speakers are on Virgin Media's list for Mirai. The order says where to start, never which device it is.
@@ -706,7 +710,16 @@ const WHICH = {
   left: "Not on the list: {list}. Your message points to a smart device, not to a computer or a phone.",
   onlyLeft: "Your message points to a smart device, not to a computer or a phone. Look in your router's list for a device you forgot, or ask your provider.",
   stepsTitle: "Tick each step when it is done",
-  stepsHint: "Have two of these? Do the step on both before you tick it. Cannot do a step? Leave it empty and ask the maker, or the person who set it up. Until then, keep the device disconnected if you can.",
+  stepsHint: "Have two of these? Do the step on both before you tick it.",
+  stuckButton: "I cannot do a step",
+  stuckOff: "I can do every step now",
+  stuckTitle: "Ask for help with this device",
+  stuckWho: {
+    router: "Send this to the person who set it up. If the router came from your provider, ask them. You cannot leave a router disconnected, so ask today.",
+    computer: "Send this to somebody you trust with your computer or phone. Until then, keep it disconnected if you can.",
+    other: "Send this to the person who set it up, or ask the maker. Until then, keep the device disconnected if you can."
+  },
+  stuckText: "My broadband provider says that a device in my home may be infected. I need help with this one: {name}.\nI could not do this:\n{steps}\nCan you do it, or show me how?",
   checkTitle: "Did it work?",
   worked: [
     { value: "later", label: "I have not checked yet" },
@@ -718,11 +731,12 @@ const WHICH = {
     todo: "Not done yet",
     some: "{n} of {total} steps done",
     later: "Steps done, not checked",
-    yes: "Checked: it worked",
+    stuck: "Waiting for help, {n} of {total} steps done",
+    yes: "Checked: step {step} worked",
     no: "It did not work: do step {step} again"
   },
   say: {
-    later: "All the steps are done. Now check that they worked.",
+    later: "All the steps are done. Now check step {step}.",
     no: "It did not work. Do step {step} again, tick it and check again."
   },
   saved: "Saved. Go on to the next device on your list, if there is one.",
@@ -739,7 +753,8 @@ const WHICH = {
     todo: "{name}: not done yet.",
     some: "{name}: {n} of {total} steps done. Last change {date}.",
     later: "{name}: steps done {steps}. Not checked yet.",
-    yes: "{name}: steps done {steps}. Checked {date}: it worked.",
+    yes: "{name}: steps done {steps}. Checked {date}: step {step} worked. The other steps were not checked.",
+    stuck: "{name}: {n} of {total} steps done. Waiting for help with {left}.",
     no: "{name}: checked {date}: it did not work. Step {step} is still to do again."
   },
   carryOn: { one: "Carry on with your own list: 1 device left", many: "Carry on with your own list: {n} devices left" },

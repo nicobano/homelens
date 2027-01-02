@@ -71,6 +71,9 @@ function measure() {
     for (const id of ["camera", "router", "computer"]) await page.check("#have-" + id);
     await page.click("#which-form button[type=submit]");
     await look("which.html, list");
+    await page.click("#stuck-camera");
+    await look("which.html, a step that cannot be done");
+    await page.click("#stuck-camera");
     for (const n of [1, 2, 3]) await page.check("#step-camera-" + n);
     await look("which.html, did it work?");
     await page.goto(B + "fix.html?id=cam1");

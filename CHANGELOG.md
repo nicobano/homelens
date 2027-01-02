@@ -2,6 +2,18 @@
 
 Format (from Week 3): **Observed → Evidence → Severity → Change → Linked to → Next test**.
 
+## v3.12 · the list says what was checked, and helps with a step that cannot be done (2 Jan 2027)
+**Where the evidence comes from:** a review of v3.11, each point tried again in a browser. Nobody has tried v3.12. Log: `docs/iteration/v3.12-check-log.md`.
+
+| In v3.11 | Change in v3.12 | Severity | Linked to | Test |
+|---|---|---|---|---|
+| On `which.html` the result said "it worked", but each check covers one step of three | The result and the record name that step, and say that the others were not checked | 2 | HL-02, HL-06 | T-249 |
+| A step that cannot be done on `which.html` got only general advice (known since v3.10) | "I cannot do a step" gives a message for somebody who can, with the steps left. The device waits for help in the record | 2 | HL-03, HL-04 | T-250, T-251 |
+| "Reset the demo" and "Delete all saved answers" deleted everything at once, also the person's own list | With answers saved, one question comes first, and "No, keep them" has the focus | 2 | NFR privacy | T-252 |
+
+- **Known and left:** the layout for phones is chosen when the page loads. After turning a small screen, one part can stay closed; one press opens it. "I expected this" with every step done still leads to "Did it work?", on purpose since v3.5.
+- **Tests:** 252 (T-249 to T-252 are new; T-22, T-136 and T-224 now answer the question before deleting).
+
 ## v3.11 · why the first device is first, and answers that say what happened (1 Jan 2027)
 **Where the evidence comes from:** four observations about v3.10 noted by the author. This repository holds no record of a user test. Nobody has tried v3.11. Log: `docs/iteration/v3.11-check-log.md`.
 

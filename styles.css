@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HomeLens v1.2 · styles · "Home condition report" (see DESIGN.md)
+   HomeLens · styles · "Home condition report" (see DESIGN.md)
    The check reads like a UK home survey: each device gets a condition
    rating (1 fine, 2 needs attention, 3 act now), notes in plain words,
    and a signed-off record at the end. Mobile first; breakpoints 40/48/64rem.
@@ -699,5 +699,10 @@ body[data-page="privacy"] .main .card > h2 .icon { margin-top: calc((1em * var(-
 .which-again:empty { display: none; }
 .which-first { margin: var(--space-3) 0 0; }
 .which-redo { display: block; }
+.which-stuck { margin: var(--space-4) 0 0; }
+.which-stuck + .message { margin: var(--space-4) 0 0; }
+.which-list .ask-text { margin: var(--space-3) 0; }
+.reset-ask { margin: var(--space-4) 0; text-align: left; }
+.reset-ask p { margin: 0 0 var(--space-3); }
 .which-redo[hidden] { display: none; }
 #which-ask .ask-text { margin: var(--space-3) 0; }

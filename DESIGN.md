@@ -1,4 +1,4 @@
-# HomeLens · design system (v3.11, "home condition report")
+# HomeLens · design system (v3.12, "home condition report")
 
 Redesign of v1.0. Tokens live in `styles.css` §1.
 
@@ -96,3 +96,7 @@ No inline styles (CSP), every test hook id, status never by colour alone, 48 px 
 ## v3.11 amendments
 - A question about a check asks what the device did. No answer starts with "Yes" or "No", because the good news was a "No".
 - On `which.html` the first device carries its reason, and a step to repeat is marked on the step itself.
+
+## v3.12 amendments
+- A result never says more than the check: it names the step that was checked.
+- Deleting asks once, in the page and not in a browser dialog. The answer that keeps the data is the main button.

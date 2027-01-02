@@ -272,6 +272,7 @@ test("T-21 Find: when every flagged device is dealt with, the list says all issu
 test("T-22 Reset: resetting clears saved results and says so", async (app) => {
   await saveFix(app, CAM, "fixed");
   await app.click("#reset");
+  await app.click("#reset-yes");
   expect(app.page()).toBe("index.html");
   await new Promise((r) => setTimeout(r, 300));                                  // the words arrive just after loading, so they are read aloud
   expect(app.text("#reset-notice")).toContain(APP.resetNotice);
@@ -1379,10 +1380,11 @@ test("T-135 Entry: the home that got the message is ready to check, and stopping
   }
 });
 
-test("T-136 Shared browser: the result says who can open the record, and deletes it in one press", async (app) => {
+test("T-136 Shared browser: the result says who can open the record, and deletes it after one question", async (app) => {
   await saveFix(app, CAM, "fixed");
   expect(app.text("#record-shared")).toContain(APP.recordShared);
   await app.click("#record-delete");
+  await app.click("#reset-yes");
   expect(app.page()).toBe("index.html");
   await new Promise((r) => setTimeout(r, 300));
   expect(app.text("#reset-notice")).toContain(APP.resetNotice);
@@ -2268,8 +2270,9 @@ test("T-224 Which: the answers and their dates are still there later, and Reset 
   await whichSteps(app, "camera", "yes");
   await app.open("which.html");
   expect(app.find("#worked-camera-yes").checked).toBe(true);
-  expect(app.text("#which-record")).toMatch(/steps done \d{1,2} \w+ \d{4}.*Checked \d{1,2} \w+ \d{4}.*: it worked/);
+  expect(app.text("#which-record")).toMatch(/steps done \d{1,2} \w+ \d{4}.*Checked \d{1,2} \w+ \d{4}.*: step 2 worked/);
   await app.click("#reset");
+  await app.click("#reset-yes");
   await app.open("which.html");
   expect(app.find("#which-form").hidden).toBe(false);
   expect(app.all("#which-form input:checked").length).toBe(0);
@@ -2329,7 +2332,7 @@ test("T-229 Which: the first device that is not checked is open, and each line s
   expect(app.find("#kind-camera details").open).toBe(true);
   expect(app.find("#kind-tv details").open).toBe(false);
   await whichSteps(app, "camera", "yes");
-  expect(app.text("#now-camera")).toBe("Checked: it worked");
+  expect(app.text("#now-camera")).toBe("Checked: step 2 worked");
   await app.open("which.html");
   expect(app.find("#kind-camera details").open).toBe(false);
   expect(app.find("#kind-tv details").open).toBe(true);
@@ -2344,7 +2347,7 @@ test("T-230 Which: 'Did it work?' comes only when every step is ticked, and a st
   expect(app.find("#check-camera").hidden).toBe(true);
   expect(app.text("#now-camera")).toBe("2 of 3 steps done");
   await whichSteps(app, "camera", "yes");
-  expect(app.text("#now-camera")).toBe("Checked: it worked");
+  expect(app.text("#now-camera")).toBe("Checked: step 2 worked");
   app.find("#step-camera-3").checked = false;
   app.find("#step-camera-3").dispatchEvent(new Event("change", { bubbles: true }));
   expect(app.find("#check-camera").hidden).toBe(true);
@@ -2536,4 +2539,61 @@ test("T-247 Confirm: no answer to the check is a yes that means bad news or a no
 
 test("T-248 Understand: the camera's page says early that nobody can tell if the video was watched", async (app) => {
   expect(CAM.explanation.what).toContain("nobody can tell from this if the video was watched");
+});
+
+// --- v3.12: which step a check covers, a step that cannot be done, and a question before deleting (T-249 to T-252) ---------
+test("T-249 Which: the result and the record name the step that was checked, and say that the others were not", async (app) => {
+  await whichAnswers(app, "none", ["router", "tv"]);
+  for (const id of ["router", "tv"]) {
+    const k = WHICH.kinds.find((x) => x.id === id);
+    await whichSteps(app, id, "yes");
+    expect(app.text("#now-" + id)).toBe("Checked: step " + (k.covers + 1) + " worked");
+  }
+  expect(app.text("#which-record")).toMatch(/Router: .*: step 2 worked\. The other steps were not checked\./);
+  expect(app.text("#which-record")).toMatch(/TV.*: step 3 worked\./);
+});
+
+test("T-250 Which: a step that cannot be done gives a message for somebody who can, with only the steps left", async (app) => {
+  await whichAnswers(app, "none", ["router"]);
+  const k = WHICH.kinds.find((x) => x.id === "router");
+  expect(app.find("#help-router").hidden).toBe(true);
+  await pick(app, "#step-router-1");
+  await app.click("#stuck-router");
+  expect(app.find("#help-router").hidden).toBe(false);
+  expect(app.find("#stuck-router").getAttribute("aria-expanded")).toBe("true");
+  const words = app.find("#help-text-router").textContent;
+  expect(words).toContain(k.name);
+  expect(words).toContain("2. " + k.steps[1]);
+  expect(words.includes(k.steps[0])).toBe(false);
+  expect(app.text("#now-router")).toBe("Waiting for help, 1 of 3 steps done");
+  expect(app.text("#which-record")).toContain("Waiting for help with steps 2 and 3.");
+  expect(app.text("#which-progress")).toBe("0 of 1 checked");
+});
+
+test("T-251 Which: waiting for help is still there later, and ends when every step is ticked", async (app) => {
+  await whichAnswers(app, "none", ["tv"]);
+  await app.click("#stuck-tv");
+  await app.open("which.html");
+  expect(app.find("#help-tv").hidden).toBe(false);
+  await whichSteps(app, "tv");
+  expect(app.find("#help-tv").hidden).toBe(true);
+  expect(app.find("#stuck-tv").hidden).toBe(true);
+  expect(app.text("#now-tv")).toBe(WHICH.status.later);
+  await pick(app, "#step-tv-3");                                         // a tick taken back does not bring the message back
+  expect(app.find("#help-tv").hidden).toBe(true);
+});
+
+test("T-252 Reset: with answers saved one question comes first, and 'keep' deletes nothing", async (app) => {
+  await whichAnswers(app, "none", ["camera"]);
+  await whichSteps(app, "camera", "yes");
+  await app.click("#reset");
+  expect(app.page()).toBe("which.html");
+  expect(app.text("#reset-ask-text")).toContain(APP.resetAskList);
+  await app.click("#reset-no");
+  expect(app.all("#reset-ask").length).toBe(0);
+  expect(Object.keys(SAVED().which.answers).length).toBe(1);
+  await app.click("#reset");
+  await app.click("#reset-yes");
+  expect(app.page()).toBe("index.html");
+  expect(app.all("#carry-on-list").length).toBe(0);
 });

@@ -113,10 +113,15 @@ const FILES = pathToFileURL(path.join(__dirname, "..")).href + "/";
         await p.click("#which-form button[type=submit]");
         await p.evaluate(() => document.querySelectorAll("#which-list details").forEach((x) => (x.open = true)));
         await chk("which, list");
+        await p.click("#stuck-router");
+        await chk("which, a step that cannot be done");
         const all = async (id) => { for (const n of [1, 2, 3]) await p.check("#step-" + id + "-" + n); };
         for (const id of ["camera", "router", "tv"]) await all(id);
         for (const [id, a] of [["camera", "yes"], ["router", "no"]]) { await p.check("#worked-" + id + "-" + a); await p.click("#save-" + id); }
         await chk("which, one checked, one failed, one to check");
+        await p.click("#reset");
+        await chk("which, the question before deleting");
+        await p.click("#reset-no");
         await p.click("#which-change");
         await p.check("#says-smart");
         for (const id of ["camera", "storage", "router", "tv"]) await p.uncheck("#have-" + id);

@@ -286,7 +286,8 @@ function cleanWhich(saved) {
     if (isDate(x.stepsAt)) clean.stepsAt = x.stepsAt;
     const all = clean.steps.length === kind.steps.length;
     if ((x.worked === "yes" && all) || (x.worked === "no" && !clean.steps.includes(kind.covers))) clean.worked = x.worked;
-    if (clean.steps.length || clean.worked) answers[id] = clean;
+    if (x.stuck === true && !all) clean.stuck = true;                        // a step that the person cannot do (v3.12)
+    if (clean.steps.length || clean.worked || clean.stuck) answers[id] = clean;
   });
   return { says: WHICH.says.some((o) => o.value === w.says) ? w.says : null, have: Array.isArray(w.have) ? WHICH.kinds.map((k) => k.id).filter((id) => w.have.includes(id)) : [], answers };
 }
@@ -294,7 +295,7 @@ function cleanWhich(saved) {
 function whichStatus(kind, answer) {
   const a = answer || { steps: [] };
   if (a.worked === "no") return "no";
-  if (a.steps.length < kind.steps.length) return a.steps.length ? "some" : "todo";
+  if (a.steps.length < kind.steps.length) return a.stuck ? "stuck" : a.steps.length ? "some" : "todo";
   return a.worked === "yes" ? "yes" : "later";
 }
 // The list to work through, likeliest first. Mirai does not live on computers or phones, so that message leaves them out
@@ -593,8 +594,22 @@ document.querySelectorAll("[data-text]").forEach((n) => { const v = APP[n.datase
 document.querySelectorAll("[data-version]").forEach((n) => (n.textContent = "v" + APP.version));
 document.querySelectorAll("#reset, [data-reset]").forEach((b) => b.addEventListener("click", (e) => {
   e.preventDefault();
-  try { localStorage.removeItem(STORE); } catch (x) { /* nothing saved anyway */ }
-  location.href = "index.html?reset=1";
+  const erase = () => {
+    try { localStorage.removeItem(STORE); } catch (x) { /* nothing saved anyway */ }
+    location.href = "index.html?reset=1";
+  };
+  const s = loadState(), ownList = Boolean(s.which.says);
+  if (!ownList && !Object.keys(s.devices).length) { erase(); return; }
+  // Deleting cannot be undone, so one question comes first. "Keep" has the focus (v3.12)
+  if ($("#reset-ask")) $("#reset-ask").remove();
+  const keep = el("button", { class: "button button-primary", type: "button", id: "reset-no" }, APP.resetNo);
+  const yes = el("button", { class: "button button-secondary", type: "button", id: "reset-yes" }, APP.resetYes);
+  const ask = el("div", { class: "card reset-ask", id: "reset-ask", role: "group", "aria-labelledby": "reset-ask-text" },
+    el("p", { id: "reset-ask-text" }, el("strong", {}, APP.resetAsk), ownList ? " " + APP.resetAskList : ""), el("div", { class: "actions" }, keep, yes));
+  yes.addEventListener("click", erase);
+  keep.addEventListener("click", () => { ask.remove(); b.focus(); });
+  (b.closest("p, .actions") || b).after(ask);
+  keep.focus();
 }));
 
 const page = document.body.dataset.page;
@@ -1548,6 +1563,10 @@ if (page === "which") {
   const statusOf = (k) => whichStatus(k, state.answers[k.id]);
   const statusText = (k) => fill(WHICH.status[statusOf(k)], { n: ((state.answers[k.id] || {}).steps || []).length, total: k.steps.length, step: k.covers + 1 });
 
+  const leftSteps = (k) => k.steps.map((_, n) => n + 1).filter((n) => !((state.answers[k.id] || {}).steps || []).includes(n - 1));
+  const leftWords = (k) => { const n = leftSteps(k); return (n.length > 1 ? "steps " + n.slice(0, -1).join(", ") + " and " : "step ") + n[n.length - 1]; };
+  const stuckText = (k) => fill(WHICH.stuckText, { name: k.name, steps: leftSteps(k).map((n) => n + ". " + k.steps[n - 1]).join("\n") });
+
   const showForm = () => {
     result.hidden = true;
     form.hidden = false;
@@ -1574,7 +1593,7 @@ if (page === "which") {
     const record = el("ul", { class: "record-list", id: "which-record" });
     const lines = () => list.map((k) => {
       const a = state.answers[k.id] || {};
-      return fill(WHICH.recordLines[statusOf(k)], { name: k.name, n: (a.steps || []).length, total: k.steps.length, step: k.covers + 1, steps: a.stepsAt ? longDate(a.stepsAt) : "", date: a.at ? longDate(a.at) : "" });
+      return fill(WHICH.recordLines[statusOf(k)], { name: k.name, n: (a.steps || []).length, total: k.steps.length, step: k.covers + 1, left: leftWords(k), steps: a.stepsAt ? longDate(a.stepsAt) : "", date: a.at ? longDate(a.at) : "" });
     });
     const update = () => {
       const n = list.filter((k) => statusOf(k) === "yes").length;
@@ -1597,8 +1616,18 @@ if (page === "which") {
       const boxes = [...steps.querySelectorAll("input")];
       const again = el("strong", { class: "which-redo", id: "redo-" + k.id, hidden: true }, WHICH.again);   // on the step itself, not only above the list (v3.11)
       boxes[k.covers].nextElementSibling.append(" ", again);
+      // A step that the person cannot do: a message for somebody who can (v3.12)
+      const stuck = el("button", { class: "button button-secondary", type: "button", id: "stuck-" + k.id, "aria-controls": "help-" + k.id }, WHICH.stuckButton, hidden.cloneNode(true));
+      const words = el("p", { class: "ask-text", id: "help-text-" + k.id });
+      const help = el("section", { class: "message", id: "help-" + k.id, "aria-labelledby": "help-title-" + k.id }, el("h4", { id: "help-title-" + k.id }, WHICH.stuckTitle), el("p", { class: "hint" }, WHICH.stuckWho[k.id] || WHICH.stuckWho.other), words,
+        el("button", { class: "button button-secondary", type: "button", id: "help-copy-" + k.id, "aria-describedby": "help-title-" + k.id }, APP.copyButton), el("p", { class: "hint", id: "help-copied-" + k.id, role: "status" }));
       const draw = () => {
         const a = state.answers[k.id] || { steps: [] };
+        stuck.hidden = a.steps.length === k.steps.length;
+        help.hidden = stuck.hidden || !a.stuck;
+        stuck.setAttribute("aria-expanded", String(!help.hidden));
+        stuck.firstChild.textContent = a.stuck ? WHICH.stuckOff : WHICH.stuckButton;
+        words.textContent = stuckText(k);
         boxes.forEach((b, n) => (b.checked = a.steps.includes(n)));
         check.hidden = a.steps.length < k.steps.length;
         check.querySelector("input[value=" + (a.worked === "yes" ? "yes" : "later") + "]").checked = true;
@@ -1611,7 +1640,7 @@ if (page === "which") {
       };
       const syncSteps = trackChecked(steps), syncCheck = trackChecked(check);
       const keep = (a) => {
-        if (a.steps.length || a.worked) state.answers[k.id] = a; else delete state.answers[k.id];
+        if (a.steps.length || a.worked || a.stuck) state.answers[k.id] = a; else delete state.answers[k.id];
         const ok = save();
         draw();
         update();
@@ -1621,8 +1650,13 @@ if (page === "which") {
         const was = state.answers[k.id] || {}, at = new Date().toISOString();
         const a = { steps: boxes.filter((b) => b.checked).map((b) => Number(b.value)), at };
         const stillFailed = was.worked === "no" && !a.steps.includes(k.covers);
-        if (a.steps.length === k.steps.length) a.stepsAt = at;
+        if (a.steps.length === k.steps.length) a.stepsAt = at; else if (was.stuck) a.stuck = true;
         if (stillFailed) { a.worked = "no"; a.at = was.at; }      // still to do again, and the day of the failed check stays (v3.10)
+        keep(a);
+      });
+      stuck.addEventListener("click", () => {
+        const a = Object.assign({ steps: [], at: new Date().toISOString() }, state.answers[k.id]);
+        if (a.stuck) delete a.stuck; else a.stuck = true;
         keep(a);
       });
       check.addEventListener("submit", (e) => {
@@ -1637,7 +1671,7 @@ if (page === "which") {
       });
       draw();
       return el("li", { class: "card", id: "kind-" + k.id }, el("details", { class: "details-plain", open: k === startAt }, el("summary", {}, el("h3", {}, icon(k.icon), i + 1 + ". " + k.name), now),
-        i === 0 && list.length > 1 ? el("p", { class: "which-first", id: "which-first" }, firstReason(k)) : "", steps, el("p", { class: "hint" }, WHICH.stepsHint), say, check, saved));
+        i === 0 && list.length > 1 ? el("p", { class: "which-first", id: "which-first" }, firstReason(k)) : "", steps, el("p", { class: "hint" }, WHICH.stepsHint), say, el("div", { class: "which-stuck" }, stuck), help, check, saved));
     });
     const ask = el("p", { class: "ask-text", id: "which-ask-text" }, WHICH.ask);
     const change = el("button", { class: "button button-secondary", type: "button", id: "which-change" }, WHICH.change);
@@ -1654,6 +1688,7 @@ if (page === "which") {
         el("button", { class: "button button-secondary", type: "button", id: "which-record-copy" }, APP.recordCopy), el("p", { class: "hint", id: "which-record-copied", role: "status" })),
       el("p", { class: "hint", id: "which-source" }, WHICH.source));
     update();
+    list.forEach((k) => copyOnClick("#help-copy-" + k.id, "#help-copied-" + k.id, $("#help-text-" + k.id), () => stuckText(k)));
     copyOnClick("#which-ask-copy", "#which-ask-copied", ask, () => ask.textContent);
     copyOnClick("#which-record-copy", "#which-record-copied", record, () => [WHICH.recordFirst].concat(lines()).join("\n"), APP.copyRecordDone, APP.copyRecordFailed);
     if (focus) { window.scrollTo(0, 0); $("#which-title").focus(); }
